@@ -9,10 +9,9 @@
 
 ## Ideas for the sea
 
-- More words: *polvo*, *concha*, *sereia*, *estrela*, *lixo* (which one should
-  be able to clean up)
-- Things that react to each other: fish follow the boat, light wakes creatures
-- Tilting the phone makes the water slosh
+- More words. The sea knows 35; the list is in `site/js/words.js`. Next could
+  be *ilha*, *farol*, *gelo*, *pinguim*, *castelo de areia*
+- More things that react to each other
 - **Word log.** Decided earlier and not built: collect unknown words as *word
   and count* only, no time, device or address, with a one-line note to the
   visitor. Until then a bottle goes nowhere and nothing leaves the browser.

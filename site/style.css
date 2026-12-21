@@ -107,13 +107,22 @@ body.under { overflow: hidden; }
 .ask input::placeholder { color: rgba(244, 250, 247, .7); opacity: 1; }
 .ask input:focus { outline: none; border-bottom-color: var(--sun); }
 .ask button { min-height: 44px; border: 0; border-radius: 10px; padding: 0 14px; background: var(--sun); color: #1a1204; font-size: 1rem; font-weight: 700; }
-.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Two rows and a bit: more words are there to scroll to. */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; max-height: 118px; margin: -4px; padding: 4px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(244, 250, 247, .45) transparent; }
 .chips button { min-height: 44px; min-width: 44px; border: 1.5px solid rgba(244, 250, 247, .55); border-radius: 99px; background: none; padding: 0 15px 2px; font-weight: 600; }
 .chips button[aria-pressed="true"] { background: var(--foam); border-color: var(--foam); color: #04121c; }
 
-@media (max-width: 500px) {
-  .chips { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px; padding: 4px 16px; scrollbar-width: none; }
+@media (max-width: 500px), (max-height: 520px) {
+  .chips { flex-wrap: nowrap; overflow: auto hidden; margin: 0 -16px; padding: 4px 16px; scrollbar-width: none; }
   .chips button { flex: none; }
+  .tools button[aria-pressed="true"]::after { content: " ✓"; }
+}
+/* A phone on its side: the text stays above the water. */
+@media (max-height: 480px) {
+  .under .sky { padding-top: 46px; }
+  .under .mark { font-size: min(1.6rem, calc(86vw / var(--wide))); }
+  .said { margin-top: 0; font-size: .9375rem; line-height: 1.3; }
+  .sentence { font-size: 1rem; max-width: none; }
 }
 
 /* ---------- the page goes on under the surface ---------- */

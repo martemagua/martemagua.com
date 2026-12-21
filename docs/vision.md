@@ -20,7 +20,7 @@ When two options compete, the one that fits these better wins.
 6. **Three languages on the card, Portuguese in the sea.** The jokes only work
    there. European spellings and typing without accents are understood.
 7. **For everyone.** Readable contrast at every hour, visible focus, reduced
-   motion respected, sound only when asked for.
+   motion respected, sound and tilting only when asked for.
 
 ## What it is not
 

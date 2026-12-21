@@ -4,7 +4,9 @@ import { readFileSync, existsSync } from 'node:fs';
 import { impressum } from '../build.js';
 import { links, projects } from '../site/js/content.js';
 import { LANGS, texts, pickLanguage } from '../site/js/i18n.js';
-import { KEYS, WORDS, clean, findWord, list, greeting, plain } from '../site/js/words.js';
+import { KEYS, WORDS, PAIRS, MAX_LENGTH, clean, findWord, list, shortList, remark, greeting, plain } from '../site/js/words.js';
+import { createCreatures } from '../site/js/creatures.js';
+import { lean } from '../site/js/tilt.js';
 import { palette, skyAt, contrast, moonPhase, GLOW, TEXT_REACH } from '../site/js/sky.js';
 
 import * as friendmap from '../site/js/demos/friendmap.js';
@@ -44,15 +46,50 @@ test('language: own choice, then the browser, then English', () => {
 });
 
 test('words are found with or without accents, in the plural and in capitals', () => {
-  for (const [raw, key] of [['água', 'agua'], ['AGUA', 'agua'], ['a\u0301gua', 'agua'], ['algas', 'alga'], [' Peixes ', 'peixe'], ['sardinhas', 'peixe'], ['luzes', 'luz'], ['plâncton', 'luz'], ['barco!', 'barco']])
+  for (const [raw, key] of [['água', 'agua'], ['AGUA', 'agua'], ['a\u0301gua', 'agua'], ['algas', 'alga'], [' Peixes ', 'peixe'], ['sardinhas', 'peixe'], ['luzes', 'luz'], ['plâncton', 'luz'], ['barco!', 'barco'],
+    ['Tubarões', 'tubarao'], ['águas-vivas', 'agua-viva'], ['cavalos marinhos', 'cavalo-marinho'], ['corais', 'coral'], ['baús', 'tesouro'], ['estrelas do mar', 'estrela'], ['músicas', 'musica'], ['navio', 'barco']])
     assert.equal(findWord(raw), key, raw);
-  for (const raw of ['polvo', '', '   ', 'constructor', '__proto__', 'mar']) assert.equal(findWord(raw), null, raw);
+  for (const raw of ['saudade', '', '   ', 'constructor', '__proto__', 'mar']) assert.equal(findWord(raw), null, raw);
 });
 
 test('no two words share a spelling', () => {
   const all = KEYS.flatMap(k => [k, ...(WORDS[k].also ?? [])]);
   assert.equal(new Set(all).size, all.length);
   for (const k of KEYS) assert.equal(plain(WORDS[k].name), k);
+  for (const form of all) assert.ok(form.length <= MAX_LENGTH && plain(clean(form)) === form, `${form} can be typed`);
+});
+
+test('words name only words that exist, and every new one says something', () => {
+  for (const k of KEYS) {
+    for (const other of WORDS[k].not ?? []) assert.ok(WORDS[other].not.includes(k), `${k} and ${other} rule each other out`);
+    if (!WORDS[k].start) assert.ok(WORDS[k].tip, k);
+  }
+  for (const [a, b, text] of PAIRS) assert.ok(WORDS[a] && WORDS[b] && text, `${a}, ${b}`);
+  assert.equal(remark('sol', k => k === 'chuva'), 'olha, um arco-íris!');
+  assert.equal(remark('chuva', k => k === 'sol'), 'olha, um arco-íris!');
+  assert.equal(remark('sol', () => false), WORDS.sol.tip);
+  assert.equal(remark('agua', () => false), '');
+});
+
+test('every word that is not part of sea.js itself has a creature', () => {
+  const own = ['agua', 'alga', 'peixe', 'bolha', 'luz', 'sal', 'barco', 'onda', 'vento', 'chuva', 'sol', 'lua', 'musica'];
+  const creatures = createCreatures({}, { W: 800, H: 600, surfaceY: () => 230, bedY: () => 550 });
+  assert.deepEqual(Object.keys(creatures).sort(), KEYS.filter(k => !own.includes(k)).sort());
+  for (const [k, c] of Object.entries(creatures)) {
+    assert.ok(['back', 'front', 'top'].includes(c.layer), k);
+    for (const o of c.things) assert.ok(Number.isFinite(o.x) && Number.isFinite(o.y), `${k} has a place`);
+  }
+});
+
+test('tilt: the lower side of the screen, however the phone is held', () => {
+  const close = (a, b) => assert.ok(Math.abs(a - b) < .001, `${a} is not ${b}`), third = Math.PI / 6;
+  close(lean(90, 0), 0);               // upright
+  close(lean(0, 0), 0);                // flat on the table
+  close(lean(0, 30), third);           // flat, right side down
+  close(lean(0, -30), -third);
+  close(lean(0, 90, 90), 0);           // on its side, level
+  close(lean(30, 0, 90), third);       // turned left: the lower end is now on the right
+  close(lean(30, 0, 270), -third);     // turned right
 });
 
 test('typed text is cut down to letters', () => {
@@ -65,6 +102,8 @@ test('typed text is cut down to letters', () => {
 test('Portuguese lists and greetings', () => {
   assert.equal(list(['água']), 'água');
   assert.equal(list(['água', 'alga', 'peixe']), 'água, alga e peixe');
+  assert.equal(shortList(['a', 'b', 'c', 'd', 'e', 'f'], 5), 'a, b, c, d, e e f');
+  assert.equal(shortList(['a', 'b', 'c', 'd', 'e', 'f', 'g'], 5), 'c, d, e, f, g e mais 2 coisas');
   assert.deepEqual([3, 9, 15, 21].map(greeting), ['boa noite', 'bom dia', 'boa tarde', 'boa noite']);
 });
 
