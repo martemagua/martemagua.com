@@ -1,0 +1,26 @@
+name: check
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test
+      - run: npm install --no-save playwright@1.63.0 && npx playwright install --with-deps chromium
+      - run: npm run build
+        env:
+          IMPRESSUM_ADDRESS: Musterweg 1|12345 Musterstadt
+      - run: |
+          npx wrangler dev --port 8080 &
+          curl -fsS -o /dev/null --retry 30 --retry-all-errors --retry-delay 1 http://localhost:8080/
+          npm run test:browser

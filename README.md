@@ -1,39 +1,30 @@
-# martemagua 🌊
+# martemagua.com
 
-**mar + tem + água** — Portuguese for *"the sea has water"*. It's my nickname,
-and it comes in many flavours: martemalga, martempeixe, martembolha…
+The personal page of Martin Ulmer, known as *martemagua*: who I am,
+where to find me and small playable versions of the things I make, in German, English and Portuguese.
 
-This repository is building **martemagua.com**: an interactive sea on a web
-page. You touch it, tilt your phone, and type words — *o mar tem ___* — and
-whatever you write becomes something the sea has. The more words you
-discover, the more the things in the sea play with each other.
+The name is Portuguese, **mar + tem + água**, "the sea has water". So the page
+is a sky with a sea under it, following the visitor's clock. There is a bottle
+on the water. It is worth a click.
 
-It is also a learning project: built together with AI, understood end to end.
+## Edit the page
 
-## Status
-
-🧭 **Planning.** No product code yet — we are writing down what to build before
-building it. Follow along on the project board.
-
-| Step | | |
-|---|---|---|
-| 1. Vision | ✅ | [docs/vision.md](docs/vision.md) |
-| 2. How it works | ✅ | [docs/glossary.md](docs/glossary.md) |
-| 3. Feature inventory | ✅ | [docs/features.md](docs/features.md) |
-| 4. Prioritise → first release | ⏭️ next | |
-| 5. User stories | | |
-| 6. Spikes (technical experiments) | | |
-| 7. Release plan | | |
-| 8. Build, demo, learn — repeat | | |
+Links, the CV and the projects are in one file:
+[site/js/content.js](site/js/content.js). The other texts are in
+[site/js/i18n.js](site/js/i18n.js). How to do it step by step, run the page
+and test it: [docs/development.md](docs/development.md).
 
 ## Where things are
 
 | Path | What it holds |
 |---|---|
-| [docs/vision.md](docs/vision.md) | Why this exists, who it is for, what success looks like |
-| [docs/features.md](docs/features.md) | Everything we might build, grouped into epics |
-| [docs/process.md](docs/process.md) | How we work: roles, the board, when work is *ready* and when it is *done* |
-| [docs/decisions/](docs/decisions/) | One short record per technical decision: options, trade-offs, choice |
-| [docs/glossary.md](docs/glossary.md) | Every technical term we use, in plain words |
-| [prototype/](prototype/) | The first throwaway prototype — a reference, not the product |
-| [CLAUDE.md](CLAUDE.md) | Instructions Claude reads at the start of every session |
+| [site/](site/) | The page: plain HTML, CSS and JavaScript, no framework |
+| [tests/](tests/) | Unit tests and tests in a real browser |
+| [build.js](build.js), [wrangler.jsonc](wrangler.jsonc) | How the page gets to Cloudflare, which hosts it |
+| [docs/deployment.md](docs/deployment.md) | Publishing, going back, taking it offline |
+| [docs/vision.md](docs/vision.md) | What the page is for, and what it is not |
+| [docs/roadmap.md](docs/roadmap.md) | What is next, and ideas |
+| [docs/decisions/](docs/decisions/) | Why things are the way they are |
+
+The typeface is [Bricolage Grotesque](https://github.com/ateliertriay/bricolage)
+under the [SIL Open Font License](site/fonts/OFL.txt).
