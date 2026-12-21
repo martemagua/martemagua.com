@@ -2,7 +2,9 @@
 
 The personal page of Martin Ulmer ("Martemagua by Martin Ulmer"): a card in
 German, English and Portuguese with links and projects, and a hidden sea game
-in Portuguese. Plain HTML, CSS and JavaScript, no build step.
+in Portuguese. Plain HTML, CSS and JavaScript without a framework,
+hosted by Cloudflare. **A merge into `main` publishes it**
+([docs/deployment.md](docs/deployment.md)).
 
 Start with [docs/vision.md](docs/vision.md) (what fits and what does not) and
 [docs/development.md](docs/development.md) (how to change, run and test it).
@@ -21,21 +23,17 @@ What is next: [docs/roadmap.md](docs/roadmap.md).
 
 - One branch per task and a pull request, opened as soon as the branch is
   pushed. `main` is protected; squash merge. Never merge yourself.
-- Before every pull request: `npm test` and the browser tests against the
-  container, and look at the page at phone and desktop size. GitHub runs the
+- Before every pull request: `npm test` and the browser tests against
+  `npm start`, and look at the page at phone and desktop size. GitHub runs the
   same tests.
 - Explain in plain language: Martin is a capable beginner.
 
 ## Martinverse
 
-The page runs on the home server described in the private repo
-`martemagua/martinverse`, which holds the rules all apps share.
-
-- Before work that touches the server, use the `fundamentals` skill of the
-  `martinverse` plugin, or read `plugin/skills/fundamentals/SKILL.md` there.
-  If neither can be read, change nothing on the server and say so.
-- When the port, address, data folder or deploy steps change, update
-  `services/martemagua/README.md` there in the same piece of work.
+This page does **not** run on the home server. The rest of Martin's setup is
+described in the private repo `martemagua/martinverse`; its
+`docs/networking.md` lists this page's name. When the domain or the hosting
+changes, update it there.
 
 ## Rules that are easy to break
 
@@ -43,7 +41,7 @@ The page runs on the home server described in the private repo
   or folders of the server, no CV, no postal address. About the private
   apps only what the projects section says; their miniatures use invented data.
 - **No request to another site,** ever: no hosted fonts, scripts, pictures or
-  analytics. The Content-Security-Policy in `deploy/nginx.conf` blocks them,
+  analytics. The Content-Security-Policy in `site/_headers` blocks them,
   and inline scripts and styles too.
 - **Every text on the card in all three languages.** The English in
   `index.html` is the version without JavaScript and must match `i18n.js`.

@@ -14,11 +14,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: npm ci
       - run: npm test
       - run: npm install --no-save playwright@1.63.0 && npx playwright install --with-deps chromium
-      - run: docker build --build-arg COMMIT=ci -t martemagua:latest .
-      - run: docker run -d --name site --user 568:3000 --read-only --tmpfs /tmp -v "$PWD/tests/private:/srv/private:ro" -p 8080:8080 martemagua:latest
-      - run: curl -fsS --retry 10 --retry-all-errors --retry-delay 1 http://localhost:8080/healthz
-      - run: npm run test:browser
+      - run: npm run build
         env:
-          CONTAINER: ci
+          IMPRESSUM_ADDRESS: Musterweg 1|12345 Musterstadt
+      - run: |
+          npx wrangler dev --port 8080 &
+          curl -fsS -o /dev/null --retry 30 --retry-all-errors --retry-delay 1 http://localhost:8080/
+          npm run test:browser

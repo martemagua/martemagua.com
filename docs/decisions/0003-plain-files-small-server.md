@@ -1,6 +1,6 @@
 # 0003 — Plain files, served by nginx in a container
 
-- **Status:** Accepted
+- **Status:** Accepted; the hosting part is superseded by [0005](0005-hosted-by-cloudflare.md)
 - **Date:** 2026-12-21
 
 ## Options considered

@@ -1,4 +1,4 @@
-// The site in a real browser. BASE says where it runs (see docs/development.md).
+// The site in a real browser. BASE says where it runs (npm start, see docs/development.md).
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -202,7 +202,7 @@ for (const [name, size] of [['phone', PHONE], ['desktop', DESK]])
     assert.match(await (await demo(page, 'hausmanager')).innerText(), /Aquecimento/);
   });
 
-for (const path of ['/impressum.html', '/datenschutz.html'])
+for (const path of ['/impressum', '/datenschutz'])
   test(`${path} fits a phone and leads back`, async () => {
     const page = await browser.newPage({ viewport: { width: 320, height: 600 } });
     await page.goto(BASE + path);
@@ -220,22 +220,20 @@ test('without JavaScript the card is complete', async () => {
   await context.close();
 });
 
-// The container only: a plain file server has no /healthz.
-test('server: health, headers, missing pages', { skip: !process.env.CONTAINER }, async () => {
+test('server: headers, missing pages, the address in the Impressum', async () => {
   const get = p => fetch(BASE + p);
-  assert.deepEqual(await (await get('/healthz')).json(), { ok: true, commit: process.env.CONTAINER });
   const home = await get('/');
   assert.match(home.headers.get('content-security-policy'), /default-src 'none'/);
-  assert.equal(home.headers.get('cache-control'), 'no-cache');
+  assert.match(home.headers.get('cache-control'), /max-age=0, must-revalidate/);
   assert.match((await get('/js/main.js')).headers.get('content-type'), /javascript/);
-  assert.match((await get('/fonts/bricolage-grotesque.woff2')).headers.get('cache-control'), /immutable/);
-  const lost = await get('/nothing');
-  assert.equal(lost.status, 404);
-  assert.match(await lost.text(), /o mar não tem isso/);
-  // The tests mount an invented address; the real one is only on the server.
-  const imprint = await (await get('/impressum.html')).text();
-  assert.match(imprint, /Musterweg 1/);
-  assert.doesNotMatch(imprint, /kann gerade nicht/);
+  assert.equal((await get('/fonts/bricolage-grotesque.woff2')).headers.get('cache-control'), 'public, max-age=31536000, immutable');
+  // The tests build with an invented address; the real one is only at Cloudflare.
+  const imprint = await (await get('/impressum')).text();
+  assert.match(imprint, /Musterweg 1<br>/);
   assert.match(imprint, /<!--email_off--><a href="mailto:info@martemagua\.com"/);
-  for (const p of ['/private/', '/private/anschrift.html', '/files/', '/files/cv.pdf', '/files../healthz.json', '/.git/config']) assert.ok([403, 404].includes((await get(p)).status), p);
+  for (const p of ['/nothing', '/_headers', '/build.js', '/.git/config']) {
+    const lost = await get(p);
+    assert.equal(lost.status, 404, p);
+    assert.match(await lost.text(), /o mar não tem isso/);
+  }
 });

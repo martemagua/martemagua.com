@@ -11,14 +11,12 @@ Open [`site/js/content.js`](../site/js/content.js).
   app with invented data, is loaded when the visitor gets near, stops its
   animation when nothing moves, and copies no code from the app.
 - **A link:** the same in `links`.
-- **The postal address in the Impressum** is not in this repository. nginx
-  puts it in from `/srv/private/anschrift.html` on the server (lines separated
-  by `<br>`). The tests use the invented one in `tests/private/`.
-- **The CV:** put the PDF into the server folder that is mounted at
-  `/srv/files` and set the CV's `url` to `/files/cv.pdf`. While the `url` is
-  empty the link does not show. Do not add the PDF to this repository: it is
-  public and keeps old versions forever. Anyone can open the file on the page,
-  so leave out the home address and phone number.
+- **The postal address in the Impressum** is not in this repository but a secret
+  setting at Cloudflare; `build.js` puts it in. See [deployment.md](deployment.md).
+- **The CV:** set its `url` in `links`; while that is empty the link does not
+  show. Where the PDF goes is not decided: in this repository it is simplest,
+  but every old version stays public forever. Anyone can open it on the page, so
+  leave out the home address and phone number either way.
 
 ## Add a word to the sea
 
@@ -27,11 +25,14 @@ draw it in [`site/js/sea.js`](../site/js/sea.js), like `drawBoat`.
 
 ## Look at it
 
+Once: `npm install`. Then:
+
 ```bash
 npm start
 ```
 
-Then open <http://localhost:8080>. `#mar` at the end opens the sea directly.
+and open <http://localhost:8080>. This is Cloudflare's own server, running
+locally. `#mar` at the end opens the sea directly.
 
 ## Test it
 
@@ -39,16 +40,19 @@ Then open <http://localhost:8080>. `#mar` at the end opens the sea directly.
 npm test
 ```
 
-The browser tests need Playwright and the page running. This is what GitHub
-does for every pull request, with the real container:
+The browser tests need Playwright and the page running with an invented
+address. GitHub does the same for every pull request:
 
 ```bash
 npm install --no-save playwright@1.63.0
 npx playwright install chromium
-docker build --build-arg COMMIT=ci -t martemagua:latest .
-docker run -d --rm --name site --read-only --tmpfs /tmp -v "$PWD/tests/private:/srv/private:ro" -p 8080:8080 martemagua:latest
-CONTAINER=ci npm run test:browser
-docker stop site
+IMPRESSUM_ADDRESS="Musterweg 1|12345 Musterstadt" npm start
+```
+
+and in a second terminal:
+
+```bash
+npm run test:browser
 ```
 
 ## How the code is split

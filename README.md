@@ -18,9 +18,10 @@ and test it: [docs/development.md](docs/development.md).
 
 | Path | What it holds |
 |---|---|
-| [site/](site/) | The page: plain HTML, CSS and JavaScript, no build step |
+| [site/](site/) | The page: plain HTML, CSS and JavaScript, no framework |
 | [tests/](tests/) | Unit tests and tests in a real browser |
-| [Dockerfile](Dockerfile), [deploy/](deploy/) | The small web server that serves `site/` |
+| [build.js](build.js), [wrangler.jsonc](wrangler.jsonc) | How the page gets to Cloudflare, which hosts it |
+| [docs/deployment.md](docs/deployment.md) | Publishing, going back, taking it offline |
 | [docs/vision.md](docs/vision.md) | What the page is for, and what it is not |
 | [docs/roadmap.md](docs/roadmap.md) | What is next, and ideas |
 | [docs/decisions/](docs/decisions/) | Why things are the way they are |

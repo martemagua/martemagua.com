@@ -3,13 +3,12 @@
 ## To go live
 
 - [x] `info@martemagua.com` receives mail (the Impressum names it)
-- [ ] The address file for the Impressum is on the server
 - [ ] A look on a real phone
-- [ ] First deployment (steps are in the private server repository)
+- [ ] Publish it: [deployment.md](deployment.md)
 
 ## Later
 
-- The CV, once it exists: a PDF on the server and its address in `content.js`
+- The CV, once it exists: where the PDF goes, and its address in `content.js`
 - More miniatures: Trainingsbuch, Party
 
 ## Ideas for the sea

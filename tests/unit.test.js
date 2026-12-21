@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
+import { impressum } from '../build.js';
 import { links, projects } from '../site/js/content.js';
 import { LANGS, texts, pickLanguage } from '../site/js/i18n.js';
 import { KEYS, WORDS, clean, findWord, list, greeting, plain } from '../site/js/words.js';
@@ -31,7 +32,7 @@ test('the English in index.html is the English in i18n.js', () => {
 });
 
 test('links are https or files on this site', () => {
-  for (const { url } of [...links, ...projects]) assert.ok(!url || /^(https:\/\/|\/files\/|mailto:)/.test(url), url);
+  for (const { url } of [...links, ...projects]) assert.ok(!url || /^(https:\/\/|\/|mailto:)/.test(url), url);
 });
 
 test('language: own choice, then the browser, then English', () => {
@@ -83,7 +84,7 @@ test('moon: new on 6 Jan 2000, full two weeks later', () => {
 test('every file the page names exists, and nothing comes from elsewhere', () => {
   for (const f of ['index.html', '404.html', 'impressum.html', 'datenschutz.html']) {
     const s = readFileSync(new URL(`../site/${f}`, import.meta.url), 'utf8');
-    for (const [, u] of s.matchAll(/(?:src|href)="(\/[^"]+)"/g)) assert.ok(existsSync(new URL(`../site${u}`, import.meta.url)), u);
+    for (const [, u] of s.matchAll(/(?:src|href)="(\/[^"]+)"/g)) assert.ok(['', '.html'].some(end => existsSync(new URL(`../site${u}${end}`, import.meta.url))), u);
     assert.doesNotMatch(s, /<(?:script|img)[^>]+src="https?:/);
     assert.doesNotMatch(s, /<link rel="(?:stylesheet|preload)"[^>]+href="https?:/);
   }
@@ -138,4 +139,13 @@ test('Events demo: days are counted from the right date', () => {
 
 test('Garage demo: fine, due soon, overdue', () => {
   assert.deepEqual([52999, 53000, 53999, 54000].map(km => garage.state(54000, km)), ['ok', 'soon', 'soon', 'late']);
+});
+
+test('build: the address gets into the Impressum, and a live build without it fails', () => {
+  const page = readFileSync(new URL('../site/impressum.html', import.meta.url), 'utf8');
+  assert.match(impressum(page, ' Musterweg 1 | 12345 Musterstadt ', true), /Musterweg 1<br>\s+12345 Musterstadt/);
+  assert.match(impressum(page, '<b>|$&', true), /&lt;b&gt;<br>\s+\$&amp;/);
+  for (const missing of [undefined, '', 'Musterweg 1']) assert.throws(() => impressum(page, missing, true), /IMPRESSUM_ADDRESS/);
+  assert.match(impressum(page, undefined, false), /Testversion ohne Anschrift/);
+  assert.throws(() => impressum('no place', 'a|b', true), /exactly once/);
 });

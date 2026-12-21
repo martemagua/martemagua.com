@@ -1,0 +1,13 @@
+// How Cloudflare serves the page. martemagua.com itself is added in the
+// dashboard (docs/deployment.md), so going public is a decision, not a commit.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "martemagua",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": true,
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page"
+  }
+}
