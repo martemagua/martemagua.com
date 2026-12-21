@@ -8,7 +8,7 @@ to show. Under the surface is a small game, *o mar tem ___*, for the curious.
 
 When two options compete, the one that fits these better wins.
 
-1. **The card comes first.** Name, links and projects are readable at once,
+1. **The card comes first.** Name and links are readable at once,
    also without JavaScript, and never wait for an animation.
 2. **The sea is hinted at, not announced.** It moves and reacts to touch. The
    bottle is the only way in that shows.
@@ -24,5 +24,6 @@ When two options compete, the one that fits these better wins.
 
 ## What it is not
 
-- Not a door to the home server: no links to private apps, no internal names.
+- Not a door to the home server: private apps appear only as miniatures with
+  invented data, never as links, and no internal names are shown.
 - Not a blog, not a social network, no ads, no scores.

@@ -28,11 +28,32 @@ function setLanguage(l) {
   $('langs').setAttribute('aria-label', t.language);
   for (const b of $('langs').children) b.setAttribute('aria-pressed', b.lang === l);
   $('links').replaceChildren(...links.filter(x => x.url).map(x => el('li', {}, el('a', { href: x.url, textContent: x.label[l] }))));
+  demos.disconnect();
   $('project-list').replaceChildren(...projects.map(p => {
-    const parts = [el('strong', { textContent: p.name }), el('span', { textContent: p.text[l] })];
-    return el('li', {}, p.url ? el('a', { href: p.url }, ...parts) : el('div', {}, ...parts));
+    const li = el('li', {}, el('div', { className: 'about' },
+      el('h3', {}, p.url ? el('a', { href: p.url, textContent: p.name }) : p.name), el('p', { textContent: p.text[l] })));
+    if (p.demo) {
+      const stage = el('div', { className: `demo ${p.demo}` });
+      stage.dataset.demo = p.demo;
+      li.append(stage); demos.observe(stage);
+    }
+    return li;
   }));
 }
+// A miniature is fetched only when the visitor is about to reach it.
+const demos = new IntersectionObserver(entries => {
+  for (const { isIntersecting, target } of entries) {
+    if (!isIntersecting) continue;
+    demos.unobserve(target);
+    const language = lang;
+    import(`./demos/${target.dataset.demo}.js`).then(demo => {
+      if (!target.isConnected) return; // the language was switched meanwhile
+      const t = demo.texts[language];
+      target.setAttribute('role', 'group'); target.setAttribute('aria-label', t.label);
+      demo.mount(target, t, { lang: root.lang, calm });
+    });
+  }
+}, { rootMargin: '300px' });
 let stored = null;
 try { stored = localStorage.getItem(LANG); } catch { /* storage is blocked */ }
 $('langs').append(...LANGS.map(l => el('button', {

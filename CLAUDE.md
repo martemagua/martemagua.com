@@ -40,7 +40,8 @@ The page runs on the home server described in the private repo
 ## Rules that are easy to break
 
 - **This repository is public.** No secrets, no internal host names, addresses
-  or folders of the server, no CV, nothing about the private apps.
+  or folders of the server, no CV, no postal address. About the private
+  apps only what the projects section says; their miniatures use invented data.
 - **No request to another site,** ever: no hosted fonts, scripts, pictures or
   analytics. The Content-Security-Policy in `deploy/nginx.conf` blocks them,
   and inline scripts and styles too.

@@ -6,6 +6,10 @@ import { LANGS, texts, pickLanguage } from '../site/js/i18n.js';
 import { KEYS, WORDS, clean, findWord, list, greeting, plain } from '../site/js/words.js';
 import { palette, skyAt, contrast, moonPhase, GLOW, TEXT_REACH } from '../site/js/sky.js';
 
+import * as friendmap from '../site/js/demos/friendmap.js';
+import * as fernweh from '../site/js/demos/fernweh.js';
+import * as hausmanager from '../site/js/demos/hausmanager.js';
+
 const html = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
 
 test('every text exists in all three languages', () => {
@@ -75,11 +79,47 @@ test('moon: new on 6 Jan 2000, full two weeks later', () => {
 });
 
 test('every file the page names exists, and nothing comes from elsewhere', () => {
-  for (const f of ['index.html', '404.html']) {
+  for (const f of ['index.html', '404.html', 'impressum.html', 'datenschutz.html']) {
     const s = readFileSync(new URL(`../site/${f}`, import.meta.url), 'utf8');
     for (const [, u] of s.matchAll(/(?:src|href)="(\/[^"]+)"/g)) assert.ok(existsSync(new URL(`../site${u}`, import.meta.url)), u);
     assert.doesNotMatch(s, /<(?:script|img)[^>]+src="https?:/);
     assert.doesNotMatch(s, /<link rel="(?:stylesheet|preload)"[^>]+href="https?:/);
   }
   assert.ok(existsSync(new URL('../site/share.png', import.meta.url)), 'share.png');
+});
+
+test('demos: every project has one, with all texts in three languages', () => {
+  const known = { friendmap, fernweh, hausmanager };
+  for (const p of projects.filter(p => p.demo)) {
+    const { texts: t } = known[p.demo];
+    for (const l of LANGS) {
+      assert.deepEqual(Object.keys(t[l]).sort(), Object.keys(t.en).sort(), `${p.demo} ${l}`);
+      for (const k in t.en) assert.equal(typeof t[l][k], typeof t.en[k], `${p.demo} ${l}.${k}`);
+    }
+  }
+  for (const l of LANGS) assert.equal(fernweh.texts[l].names.length, fernweh.TRIPS.length);
+});
+
+test('HausManager demo: every split adds up to the cent, vacancy goes to the landlord', () => {
+  for (const cents of [...Object.values(hausmanager.BILLS), 1, 99]) for (const key of ['area', 'people', 'units']) for (let m = 1; m <= 12; m++) {
+    const s = hausmanager.split(cents, key, m);
+    assert.equal(s.reduce((x, y) => x + y.cents, 0), cents, `${cents} ${key} ${m}`);
+    assert.equal(s[0].days + s[3].days, 365);
+    if (m === 12) assert.equal(s[3].cents, 0);
+  }
+  assert.deepEqual(hausmanager.split(384000, 'area', 12).map(s => s.cents), [157440, 122880, 103680, 0]);
+});
+
+test('Fernweh demo: distances are right', () => {
+  assert.ok(Math.abs(fernweh.distance([13.4, 52.5], [139.7, 35.7]) - 8920) < 60); // Berlin to Tokyo
+  assert.ok(Math.abs(fernweh.distance([0, 0], [180, 0]) - Math.PI * 6371) < 1);
+});
+
+test('Friend Map demo: the net settles, inside the picture, with room between people', () => {
+  const nodes = friendmap.start();
+  assert.ok(friendmap.settle(nodes) < .3, 'or the animation never stops');
+  for (const a of nodes) {
+    assert.ok(a.x > 0 && a.x < 520 && a.y > 0 && a.y < 400);
+    for (const b of nodes) if (a.i < b.i) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > 30, `${a.name} and ${b.name}`);
+  }
 });

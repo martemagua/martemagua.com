@@ -157,6 +157,48 @@ visit('touching the water still lets the page scroll', PHONE, async page => {
   await page.touchscreen.tap(120, 720);
 });
 
+const demo = async (page, name) => { const d = page.locator(`[data-demo=${name}]`); await d.scrollIntoViewIfNeeded(); await d.locator('button, select').first().waitFor(); return d; };
+visit('demos load only when the visitor gets near', PHONE, async page => {
+  let loaded = 0;
+  page.on('request', r => { if (r.url().includes('/demos/')) loaded++; });
+  await page.reload(); await page.waitForSelector('#bottle:visible'); await page.waitForTimeout(400);
+  assert.equal(loaded, 0);
+  await demo(page, 'hausmanager');
+  assert.ok(loaded > 0);
+});
+for (const [name, size] of [['phone', PHONE], ['desktop', DESK]])
+  visit(`demos work and fit on a ${name}`, size, async page => {
+    const fm = await demo(page, 'friendmap');
+    await fm.locator('.fm-dot', { hasText: 'Nora' }).click();
+    assert.match(await fm.locator('.fm-card').innerText(), /Nora knows you, Emre, Paul\./);
+    await fm.locator('button', { hasText: 'School' }).click();
+    assert.equal(await fm.locator('.fm-dot.dim').count(), 9);
+
+    const fw = await demo(page, 'fernweh');
+    await fw.locator('button', { hasText: 'Japan' }).click();
+    assert.match(await fw.locator('.fw-info').innerText(), /Flight[\s\S]*Train[\s\S]*about 1\d,\d00 km/);
+
+    const hm = await demo(page, 'hausmanager');
+    assert.match(await hm.innerText(), /€3,840\.00/);
+    await hm.locator('input').fill('12');
+    assert.match(await hm.innerText(), /not at all[\s\S]*€1,574\.40/);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+
+    await page.evaluate(() => scrollTo(0, 0));
+    await page.click('#langs [lang=pt]');
+    assert.match(await (await demo(page, 'hausmanager')).innerText(), /Aquecimento/);
+  });
+
+for (const path of ['/impressum.html', '/datenschutz.html'])
+  test(`${path} fits a phone and leads back`, async () => {
+    const page = await browser.newPage({ viewport: { width: 320, height: 600 } });
+    await page.goto(BASE + path);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await page.click('a[href="/"]');
+    await page.waitForSelector('#bottle:visible');
+    await page.close();
+  });
+
 test('without JavaScript the card is complete', async () => {
   const context = await browser.newContext({ javaScriptEnabled: false }), page = await context.newPage();
   await page.goto(BASE);
@@ -177,5 +219,9 @@ test('server: health, headers, missing pages', { skip: !process.env.CONTAINER },
   const lost = await get('/nothing');
   assert.equal(lost.status, 404);
   assert.match(await lost.text(), /o mar não tem isso/);
-  for (const p of ['/files/', '/files/cv.pdf', '/files../healthz.json', '/.git/config']) assert.ok([403, 404].includes((await get(p)).status), p);
+  // The tests mount an invented address; the real one is only on the server.
+  const imprint = await (await get('/impressum.html')).text();
+  assert.match(imprint, /Musterweg 1/);
+  assert.doesNotMatch(imprint, /kann gerade nicht/);
+  for (const p of ['/private/', '/private/anschrift.html', '/files/', '/files/cv.pdf', '/files../healthz.json', '/.git/config']) assert.ok([403, 404].includes((await get(p)).status), p);
 });
