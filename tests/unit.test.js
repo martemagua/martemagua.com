@@ -2,10 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { impressum } from '../build.js';
+import { about, PUBLISHED, STATIONS, SKILLS, PROJECTS } from '../site/js/about.js';
 import { links, projects } from '../site/js/content.js';
 import { LANGS, texts, pickLanguage } from '../site/js/i18n.js';
 import { KEYS, WORDS, clean, findWord, list, greeting, plain } from '../site/js/words.js';
-import { palette, skyAt, contrast, moonPhase, GLOW, TEXT_REACH } from '../site/js/sky.js';
+import { LIGHT, waterForText, palette, skyAt, contrast, moonPhase, GLOW, TEXT_REACH } from '../site/js/sky.js';
 
 import * as friendmap from '../site/js/demos/friendmap.js';
 import * as fernweh from '../site/js/demos/fernweh.js';
@@ -76,13 +77,17 @@ test('text in the sky is readable at every minute of the day', () => {
   }
 });
 
+test('light text in the topmost water of the page about Martin is readable at every minute', () => {
+  for (let m = 0; m < 1440; m++) assert.ok(contrast(LIGHT, waterForText(palette(m / 60))) >= 4.5, `${(m / 60).toFixed(2)} h`);
+});
+
 test('moon: new on 6 Jan 2000, full two weeks later', () => {
   assert.ok(moonPhase(Date.UTC(2000, 0, 6, 18, 14)) < 0.001);
   assert.ok(Math.abs(moonPhase(Date.UTC(2000, 0, 21, 5)) - 0.5) < 0.03);
 });
 
 test('every file the page names exists, and nothing comes from elsewhere', () => {
-  for (const f of ['index.html', '404.html', 'impressum.html', 'datenschutz.html']) {
+  for (const f of ['index.html', 'martin.html', '404.html', 'impressum.html', 'datenschutz.html']) {
     const s = readFileSync(new URL(`../site/${f}`, import.meta.url), 'utf8');
     for (const [, u] of s.matchAll(/(?:src|href)="(\/[^"]+)"/g)) assert.ok(['', '.html'].some(end => existsSync(new URL(`../site${u}${end}`, import.meta.url))), u);
     assert.doesNotMatch(s, /<(?:script|img)[^>]+src="https?:/);
@@ -150,4 +155,17 @@ test('build: the address gets into the Impressum, and a live build without it fa
   for (const missing of [undefined, '', 'Musterweg 1']) assert.throws(() => impressum(page, missing, true), /IMPRESSUM_ADDRESS/);
   assert.match(impressum(page, undefined, false), /Testversion ohne Anschrift/);
   assert.throws(() => impressum('no place', 'a|b', true), /exactly once/);
+});
+
+test('the page about Martin says the same in all three languages', () => {
+  const shape = v => (typeof v === 'string' ? (v ? 'text' : 'empty') : Array.isArray(v) ? v.map(shape) : Object.fromEntries(Object.keys(v).sort().map(k => [k, shape(v[k])])));
+  for (const l of LANGS) assert.deepEqual(shape(about[l]), shape(about.en), l);
+  assert.deepEqual(Object.keys(about.en.stations), STATIONS.map(s => s.id));
+  assert.deepEqual(Object.keys(about.en.projects), PROJECTS);
+  for (const k of SKILLS) assert.ok(STATIONS.some(s => s.skills.includes(k)), k);
+});
+
+test('the page about Martin is linked exactly when it is released, and holds no private details', () => {
+  assert.equal(links.some(x => x.url === '/martin'), PUBLISHED);
+  assert.doesNotMatch(JSON.stringify(about), /\+49|\d{5} |@|19\d\d/);
 });

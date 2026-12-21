@@ -61,6 +61,8 @@ npm run test:browser
 |---|---|
 | `main.js` | Language, card, and switching between card and sea |
 | `content.js`, `i18n.js` | What the card says |
+| `about.js` | What the page about Martin says, in three languages |
+| `aboutview.js`, `martin.js` | Draw that page (also used by `build.js`) and bring it to life |
 | `sea.js` | The simulation and its drawing; the camera that dives |
 | `game.js`, `words.js` | *o mar tem ___*: field, words, what was found |
 | `mark.js` | The waving name |

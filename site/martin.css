@@ -1,0 +1,89 @@
+/* The page about Martin: from the surface down to the sea bed. Shares fonts,
+   colours and the focus ring with style.css. */
+/* On :root, because martin.js sets the sky's colours there by the clock. */
+:root { --sky-top: #040817; --sky-low: #0f1c42; --sea-top: #0a2440; --mid: #0a4a6a; --low: #06293f; --floor: #03141f; }
+.about { background: var(--floor); }
+.about h1, .about h2, .about h3 { margin: 0; letter-spacing: -.025em; line-height: 1.08; text-wrap: balance; }
+.about h2 { font-size: clamp(2rem, 4.600vw, 3.750rem); font-weight: 700; margin-bottom: .6em; }
+.about section { padding: clamp(56px, 10vh, 120px) var(--gutter); position: relative; }
+.bar { position: absolute; z-index: 2; inset: 0 0 auto; padding: calc(env(safe-area-inset-top, 0px) + 12px) var(--gutter) 0; color: var(--ink); display: flex; justify-content: space-between; align-items: center; }
+.bar > a { font-weight: 700; padding: 10px 0; }
+.bar .langs { position: static; margin-right: -10px; }
+
+.surface { position: relative; overflow: hidden; color: var(--ink); background: linear-gradient(var(--sky-top), color-mix(in srgb, var(--sky-low) 35%, var(--sky-top)) 70%, var(--sky-low)); padding: calc(env(safe-area-inset-top, 0px) + clamp(96px, 15vh, 160px)) var(--gutter) clamp(180px, 24vh, 260px); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 32px clamp(32px, 6vw, 96px); align-items: center; }
+.surface h1 { font-size: clamp(2.625rem, 6.600vw, 5.750rem); font-weight: 700; }
+.surface p { margin-top: 1em; max-width: 34em; }
+.surface .lead { font-size: clamp(1.250rem, 2.300vw, 1.813rem); line-height: 1.32; max-width: 24em; margin-top: .8em; font-weight: 450; }
+.actions { display: flex; flex-wrap: wrap; gap: 0 28px; font-weight: 650; }
+.actions > *, .foot a { min-height: 44px; display: inline-flex; align-items: center; }
+.actions button { border: 0; background: none; padding: 0; text-decoration: underline; text-underline-offset: .22em; text-decoration-thickness: 1px; }
+.portrait svg { display: block; width: clamp(150px, 23vw, 300px); }
+.waves { position: absolute; left: 0; bottom: -1px; width: 200%; height: 60px; animation: drift 26s linear infinite; }
+.waves path { fill: var(--sea-top); } .waves .far { opacity: .45; }
+@keyframes drift { to { transform: translateX(-50%); } }
+
+.can { background: linear-gradient(var(--sea-top), var(--mid)); }
+.about .can h2 { margin-bottom: .25em; }
+.can .hint { margin: 0 0 1.800em; font-size: 1.125rem; }
+.skill { border-top: 2px solid rgba(244, 250, 247, .4); padding: 24px 0 28px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.250fr); gap: 8px 48px; }
+.skill button { all: unset; box-sizing: border-box; cursor: pointer; min-height: 44px; font-size: clamp(1.563rem, 3.100vw, 2.500rem); font-weight: 680; }
+.skill button:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .14em; }
+.skill button[aria-expanded="true"] { color: var(--sun); }
+.skill button:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; box-shadow: 0 0 0 7px #06131f; border-radius: 4px; }
+.with { font-weight: 600; margin-top: .6em; }
+.proof { margin-top: 18px; padding: 16px 0 0; border-top: 1px solid rgba(244, 250, 247, .4); }
+.proof p { font-weight: 700; color: var(--sun); margin-bottom: 4px; }
+.proof li { display: grid; grid-template-columns: 8.500em minmax(0, 1fr); gap: 12px; padding: 3px 0; font-variant-numeric: tabular-nums; }
+
+.built { background: linear-gradient(var(--mid), var(--low)); }
+.built ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(48px, 8vh, 88px) clamp(40px, 9vw, 140px); }
+.built li:nth-child(even) { margin-top: clamp(0px, 7vw, 90px); }
+.built li:nth-child(odd):not(:first-child) { margin-top: clamp(-90px, -7vw, 0px); }
+.built svg { width: 200px; max-width: 60%; display: block; margin-bottom: 20px; fill: none; stroke: #cfe4ea; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; overflow: visible; }
+.built .sun { stroke: var(--sun); stroke-width: 2.500; }
+.built h3 { font-size: clamp(1.500rem, 2.600vw, 2.188rem); margin-bottom: .4em; }
+.built p { max-width: 30em; }
+.built .tag { color: var(--sun); font-weight: 600; margin-top: .4em; }
+
+.way { background: linear-gradient(var(--low), var(--floor)); }
+.way ol { list-style: none; margin: 0; padding: 0 0 0 36px; position: relative; }
+.way ol::before { content: ""; position: absolute; left: 8px; top: 24px; bottom: 30px; width: 2px; background: rgba(244, 250, 247, .5); }
+.way li { position: relative; display: grid; grid-template-columns: 8.750rem minmax(0, 1fr) minmax(0, 1.200fr); gap: 2px 32px; padding: 14px 0; }
+.way li::before { content: ""; position: absolute; left: -35px; top: 19px; width: 16px; height: 16px; border-radius: 50%; background: var(--foam); }
+.way h3 { font-size: 1.250rem; line-height: 1.25; letter-spacing: -.01em; }
+.way .year { font-weight: 650; font-variant-numeric: tabular-nums; }
+.way.chosen li:not(.lit) { opacity: .62; }
+.way.chosen li:not(.lit)::before { background: #7f95a0; }
+.way .lit::before { background: var(--sun); box-shadow: 0 0 0 7px rgba(255, 210, 122, .25); }
+.way .lit h3 { color: var(--sun); }
+
+.about .else { background: var(--floor); padding-bottom: 230px; overflow: hidden; }
+.else ul { display: flex; flex-wrap: wrap; gap: 26px clamp(36px, 5vw, 72px); }
+.else strong { display: block; font-size: clamp(1.625rem, 3.600vw, 3rem); line-height: 1.12; letter-spacing: -.02em; }
+.bed { position: absolute; left: 0; bottom: -1px; width: 100%; height: 150px; fill: #2b3a3f; } .bed path + path { fill: #3a4a4c; }
+.foot { background: #3a4a4c; justify-content: flex-start; font-weight: 600; }
+
+@media (max-width: 760px) {
+  .surface { grid-template-columns: minmax(0, 1fr); } .portrait { order: -1; } .portrait svg { width: 132px; }
+  .skill, .built ul { grid-template-columns: minmax(0, 1fr); } .built li:nth-child(n):nth-child(n) { margin-top: 0; }
+  .way li { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---------- on paper: a clear CV instead of a dive ---------- */
+@media print {
+  @page { margin: 15mm 16mm; }
+  .about, .about section, .surface { background: none !important; color: #06131f; }
+  .bar, .waves, .bed, .foot, .actions, .hint, .proof, .built svg, .portrait { display: none !important; }
+  .about { font-size: 9.500pt; line-height: 1.4; }
+  .about section { padding: 0; margin-top: 6mm; }
+  .surface { display: block; padding: 0; } .surface h1 { font-size: 0; } .surface h1::before { content: "Martin Ulmer"; font-size: 26pt; }
+  .surface p, .surface .lead { margin-top: 1.500mm; max-width: none; } .surface .lead { font-size: 12pt; }
+  .surface::after { content: "martemagua.com · linkedin.com/in/martinulmer"; display: block; margin-top: 2mm; font-weight: 600; }
+  .about h2 { font-size: 14pt; margin-bottom: 2mm; }
+  .skill { border-top: .3mm solid #9fb0b8; padding: 2mm 0; grid-template-columns: 45mm minmax(0, 1fr); gap: 0 6mm; }
+  .skill button { font-size: 11pt; min-height: 0; color: inherit !important; }
+  .built ul { grid-template-columns: 1fr 1fr; gap: 3mm 8mm; } .built li:nth-child(n):nth-child(n) { margin: 0; } .built h3, .way h3 { font-size: 11pt; color: inherit !important; margin: 0; } .built .tag { color: #0b5c86; margin: 0; }
+  .way ol { padding: 0; } .way ol::before, .way li::before { display: none; } .way li { grid-template-columns: 27mm 62mm minmax(0, 1fr); gap: 0 5mm; padding: 1.500mm 0; border-top: .3mm solid #9fb0b8; opacity: 1 !important; break-inside: avoid; }
+  .skill, .built li { break-inside: avoid; } .about h2 { break-after: avoid; }
+  .about .else { padding: 0; } .else ul { gap: 2mm 10mm; } .else strong { font-size: 11pt; }
+}

@@ -245,6 +245,45 @@ test('without JavaScript the card is complete', async () => {
   await context.close();
 });
 
+for (const [name, size] of [['small phone', { width: 320, height: 568 }], ['phone', { width: 390, height: 844 }], ['desktop', { width: 1280, height: 800 }]])
+  test(`about Martin: fits a ${name}, strengths show where they come from`, async () => {
+    const context = await browser.newContext({ viewport: size, locale: 'de-DE' }), page = await context.newPage(), wrong = [];
+    page.on('pageerror', e => wrong.push(e.message));
+    page.on('console', m => m.type() === 'error' && wrong.push(m.text()));
+    await page.goto(`${BASE}/martin`);
+    for (const l of ['en', 'pt', 'de']) {
+      await page.click(`#langs [lang=${l}]`);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), l);
+    }
+    // sky.js promises readable text in the upper part of the sky only
+    const reach = await page.evaluate(() => { const s = document.querySelector('.surface').getBoundingClientRect(); return (document.querySelector('.actions').getBoundingClientRect().bottom - s.top) / s.height; });
+    assert.ok(reach <= 0.8, `text reaches ${reach.toFixed(2)} of the sky`);
+    const day = await browser.newPage({ viewport: size });
+    await day.clock.install({ time: new Date(2026, 5, 10, 12) });
+    await day.goto(`${BASE}/martin`);
+    const [sky, ink] = await day.evaluate(() => [getComputedStyle(document.querySelector('.surface')).backgroundImage.match(/\d+/g).slice(1, 4), getComputedStyle(document.querySelector('.surface')).color.match(/\d+/g)]
+      .map(c => c.slice(0, 3).reduce((a, b) => a + +b, 0)));
+    assert.ok(sky > ink, 'dark text on a bright sky at noon');
+    await day.close();
+    const build = page.getByRole('button', { name: 'Werkzeuge bauen' });
+    await build.click();
+    assert.match(await page.locator('.proof:visible').innerText(), /Marsh[\s\S]*Ventum/);
+    assert.equal(await page.locator('.way .lit').count(), 3);
+    await build.click();
+    assert.equal(await page.locator('.proof:visible').count(), 0);
+    assert.deepEqual(wrong, []);
+    await context.close();
+  });
+
+test('about Martin: complete without JavaScript, and a plain CV on paper', async () => {
+  const context = await browser.newContext({ javaScriptEnabled: false }), page = await context.newPage();
+  await page.goto(`${BASE}/martin`);
+  assert.match(await page.locator('main').innerText(), /What I'm good at[\s\S]*MART[\s\S]*Valinhos/);
+  await page.emulateMedia({ media: 'print' });
+  assert.equal(await page.locator('.portrait').isVisible(), false);
+  await context.close();
+});
+
 test('server: headers, missing pages, the address in the Impressum', async () => {
   const get = p => fetch(BASE + p);
   const home = await get('/');

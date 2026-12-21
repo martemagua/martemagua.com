@@ -4,8 +4,10 @@
 
 ## Later
 
-- A page about Martin with his CV, linked from the card, once he has written
-  what it should say
+- **The page about Martin** (`/martin`) is built and visible at test addresses
+  only. Still to do: Martin goes through the words, a photo replaces the
+  drawing, something about the gap year. How to release it:
+  [decision 6](decisions/0006-page-about-martin.md)
 - More miniatures: Trainingsbuch, Party
 
 ## Ideas for the sea
