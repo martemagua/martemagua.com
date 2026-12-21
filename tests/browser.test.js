@@ -2,6 +2,7 @@
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { projects } from '../site/js/content.js';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
 const BASE = process.env.BASE ?? 'http://localhost:8080';
@@ -32,17 +33,24 @@ const text = (page, sel) => page.locator(sel).innerText();
 const dive = async page => { await page.locator('#bottle').click({ force: true }); await page.locator('#game').waitFor(); };
 const say = async (page, word) => { await page.fill('#word', word); await page.keyboard.press('Enter'); };
 
-for (const [locale, lang, project] of [['de-DE', 'de', 'Projekte'], ['pt-BR', 'pt-BR', 'Projetos'], ['fr-FR', 'en', 'Projects']])
+for (const [locale, lang, by] of [['de-DE', 'de', 'von Martin Ulmer'], ['pt-BR', 'pt-BR', 'por Martin Ulmer'], ['fr-FR', 'en', 'by Martin Ulmer']])
   visit(`speaks to a ${locale} browser in ${lang}`, { ...PHONE, locale }, async page => {
     assert.equal(await page.getAttribute('html', 'lang'), lang);
-    assert.equal(await text(page, 'h2'), project);
+    assert.equal(await text(page, '.by'), by);
   });
+
+visit('no empty projects section, before and after a dive', DESK, async page => {
+  const shown = projects.length > 0;
+  assert.equal(await page.locator('#projects').isVisible(), shown);
+  await dive(page); await page.click('#up'); await page.locator('#card').waitFor();
+  assert.equal(await page.locator('#projects').isVisible(), shown);
+});
 
 visit('the chosen language is remembered', DESK, async page => {
   await page.click('#langs [lang=de]');
   assert.equal(await page.title(), 'Martemagua von Martin Ulmer');
   await page.reload();
-  assert.equal(await text(page, 'h2'), 'Projekte');
+  assert.equal(await text(page, '.by'), 'von Martin Ulmer');
 });
 
 for (const [name, size] of [['small phone', { width: 320, height: 568 }], ['phone', { width: 390, height: 844 }], ['phone on its side', { width: 740, height: 360 }], ['tablet', { width: 820, height: 1180 }], ['desktop', { width: 1280, height: 800 }], ['large screen', { width: 2200, height: 1200 }]])
@@ -152,7 +160,7 @@ visit('touching the water still lets the page scroll', PHONE, async page => {
 test('without JavaScript the card is complete', async () => {
   const context = await browser.newContext({ javaScriptEnabled: false }), page = await context.newPage();
   await page.goto(BASE);
-  assert.match(await text(page, 'main'), /by Martin Ulmer[\s\S]*GitHub[\s\S]*Projects/);
+  assert.match(await text(page, 'main'), /by Martin Ulmer[\s\S]*LinkedIn[\s\S]*GitHub/);
   assert.equal(await page.locator('#bottle').isVisible(), false);
   await context.close();
 });

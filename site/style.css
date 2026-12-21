@@ -127,6 +127,7 @@ body.under { overflow: hidden; }
 .projects span { max-width: 38em; }
 @media (min-width: 760px) { .projects li > * { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); align-items: baseline; } }
 
+main:has(#projects[hidden]) + footer { background: linear-gradient(var(--water), var(--deep)); padding-top: 48px; }
 footer { background: var(--deep); padding: 0 var(--gutter) calc(env(safe-area-inset-bottom, 0px) + 32px); display: flex; flex-wrap: wrap; gap: 4px 28px; align-items: center; }
 footer a { display: inline-block; padding: 10px 0; }
 

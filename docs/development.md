@@ -4,8 +4,9 @@
 
 Open [`site/js/content.js`](../site/js/content.js).
 
-- **A project:** copy the block in `projects`, change `name`, `url` and the
-  three texts. Leave `url` out if there is nothing to open.
+- **A project:** add an entry to `projects`, as the comment there shows. Only
+  projects that are open to everyone. While the list is empty the page has no
+  projects section.
 - **A link:** the same in `links`.
 - **The CV:** put the PDF into the server folder that is mounted at
   `/srv/files` and set the CV's `url` to `/files/cv.pdf`. While the `url` is

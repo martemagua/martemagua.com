@@ -1,7 +1,7 @@
 # martemagua.com
 
-The personal page of Martin Ulmer, known as *martemagua*: who I am, my links
-and the things I make, in German, English and Portuguese.
+The personal page of Martin Ulmer, known as *martemagua*: who I am and
+where to find me, in German, English and Portuguese.
 
 The name is Portuguese, **mar + tem + água**, "the sea has water". So the page
 is a sky with a sea under it, following the visitor's clock. There is a bottle

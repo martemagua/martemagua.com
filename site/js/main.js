@@ -41,6 +41,7 @@ $('langs').append(...LANGS.map(l => el('button', {
 })));
 setLanguage(pickLanguage(stored, navigator.languages));
 $('langs').hidden = false;
+$('projects').hidden = !projects.length;
 
 /* ---------- the sea ---------- */
 const mark = createMark($('mark'), calm);
@@ -77,7 +78,8 @@ function follow() {
   if (down === under) return;
   under = down;
   document.body.classList.toggle('under', down);
-  for (const id of ['card', 'langs', 'bottle', 'projects', 'footer']) $(id).hidden = down;
+  for (const id of ['card', 'langs', 'bottle', 'footer']) $(id).hidden = down;
+  $('projects').hidden = down || !projects.length;
   for (const id of ['said', 'game']) $(id).hidden = !down;
   scrollTo(0, 0);
   sea.dive(down);

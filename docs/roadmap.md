@@ -2,10 +2,15 @@
 
 ## To go live
 
-- [ ] The CV: a PDF on the server and its address in `content.js`
-- [ ] The projects to show
+- [ ] Impressum and a short privacy note: the owner decides which address to
+      publish. Public pages are rarely seen as purely private
 - [ ] A look on a real phone
 - [ ] First deployment (steps are in the private server repository)
+
+## Later
+
+- The CV, once it exists: a PDF on the server and its address in `content.js`
+- Projects, once one is open to everyone
 
 ## Ideas for the sea
 
