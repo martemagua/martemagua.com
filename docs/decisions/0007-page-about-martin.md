@@ -1,4 +1,4 @@
-# 6. The page about Martin is a dive, not a classic CV
+# 7. The page about Martin is a dive, not a classic CV
 
 21 December 2026. Accepted.
 

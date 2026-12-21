@@ -12,4 +12,4 @@ change our minds, a new record replaces the old one, which is marked
 | [0003](0003-plain-files-small-server.md) | Plain files, served by nginx in a container | Hosting superseded by 0005 |
 | [0004](0004-miniatures-instead-of-demos.md) | Miniatures instead of running demo versions | Accepted |
 | [0005](0005-hosted-by-cloudflare.md) | Hosted by Cloudflare instead of the home server | Accepted |
-| [0006](0006-page-about-martin.md) | The page about Martin is a dive, not a classic CV | Accepted |
+| [0007](0007-page-about-martin.md) | The page about Martin is a dive, not a classic CV | Accepted |

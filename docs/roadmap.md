@@ -7,7 +7,7 @@
 - **The page about Martin** (`/martin`) is built and visible at test addresses
   only. Still to do: Martin goes through the words, a photo replaces the
   drawing, something about the gap year. How to release it:
-  [decision 6](decisions/0006-page-about-martin.md)
+  [decision 7](decisions/0007-page-about-martin.md)
 - More miniatures: Trainingsbuch, Party
 
 ## Ideas for the sea
