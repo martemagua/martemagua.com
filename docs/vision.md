@@ -20,7 +20,9 @@ When two options compete, the one that fits these better wins.
 6. **Three languages, on the card and in the sea.** The game speaks the
    language chosen on the card and understands words in all three, without
    accents too. The name stays Portuguese; it is where the game comes from.
-7. **For everyone.** Readable contrast at every hour, visible focus, reduced
+7. **Calm, and the visitor's own.** The sea starts empty and moves slowly, only
+   a few things are in it at a time, and ideas are offered, not pushed.
+8. **For everyone.** Readable contrast at every hour, visible focus, reduced
    motion respected, sound and tilting only when asked for.
 
 ## What it is not

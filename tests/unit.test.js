@@ -5,7 +5,7 @@ import { impressum } from '../build.js';
 import { links, projects } from '../site/js/content.js';
 import { LANGS, texts, pickLanguage } from '../site/js/i18n.js';
 import { KEYS, WORDS, PAIRS, MAX_LENGTH, clean, findWord, nameOf, spellings, remark, plain } from '../site/js/words.js';
-import { seaTexts, list, shortList, greeting } from '../site/js/seatexts.js';
+import { seaTexts, list, greeting } from '../site/js/seatexts.js';
 import { createCreatures } from '../site/js/creatures.js';
 import { lean } from '../site/js/tilt.js';
 import { palette, skyAt, contrast, moonPhase, GLOW, TEXT_REACH } from '../site/js/sky.js';
@@ -64,7 +64,7 @@ test('no two words share a spelling', () => {
 test('words name only words that exist, and every new one says something', () => {
   for (const k of KEYS) {
     for (const other of WORDS[k].not ?? []) assert.ok(WORDS[other].not.includes(k), `${k} and ${other} rule each other out`);
-    for (const l of LANGS) assert.ok(WORDS[k][l][0] && (WORDS[k].start || WORDS[k][l][1]), `${k} ${l}`);
+    for (const l of LANGS) assert.ok(WORDS[k][l][0] && (WORDS[k].start || WORDS[k].card || WORDS[k][l][1]), `${k} ${l}`);
   }
   for (const [a, b, texts] of PAIRS) for (const l of LANGS) assert.ok(WORDS[a] && WORDS[b] && texts[l], `${a}, ${b} ${l}`);
   assert.deepEqual(['de', 'en', 'pt'].map(l => nameOf('polvo', l)), ['Krake', 'octopus', 'polvo']);
@@ -99,6 +99,15 @@ test('the dolphin chases the shark, but not out of the picture', () => {
   }
 });
 
+test('nobody freezes halfway through a turn', () => {
+  const nothing = () => {};
+  const c = createCreatures({}, { W: 800, H: 800, T: 0, depth: 1, wind: 0, lean: 0, food: [], fish: [], boat: {}, P: {}, surfaceY: () => 300, bedY: () => 660, on: () => false, scare: nothing, lure: nothing, disturb: nothing, splash: nothing });
+  const [duck] = c.pato.things;
+  duck.vx = -.9; // a short push, then it rests
+  for (let i = 0; i < 300; i++) c.pato.update();
+  assert.ok(duck.dir < -.99, `faces ${duck.dir}`);
+});
+
 test('tilt: the lower side of the screen, however the phone is held', () => {
   const close = (a, b) => assert.ok(Math.abs(a - b) < .001, `${a} is not ${b}`), third = Math.PI / 6;
   close(lean(90, 0), 0);               // upright
@@ -126,11 +135,9 @@ test('the game has every text in all three languages', () => {
 
 test('lists and greetings', () => {
   const { pt, de } = seaTexts;
-  assert.equal(shortList(['a', 'b', 'c', 'd', 'e', 'f', 'g'], de), 'c, d, e, f, g und 2 weitere Dinge');
+  assert.equal(list(['a', 'b', 'c'], de), 'a, b und c');
   assert.equal(list(['água'], pt), 'água');
   assert.equal(list(['água', 'alga', 'peixe'], pt), 'água, alga e peixe');
-  assert.equal(shortList(['a', 'b', 'c', 'd', 'e', 'f'], pt), 'a, b, c, d, e e f');
-  assert.equal(shortList(['a', 'b', 'c', 'd', 'e', 'f', 'g'], pt), 'c, d, e, f, g e mais 2 coisas');
   assert.deepEqual([3, 9, 15, 21].map(h => greeting(h, pt)), ['boa noite', 'bom dia', 'boa tarde', 'boa noite']);
 });
 

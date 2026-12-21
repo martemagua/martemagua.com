@@ -18,6 +18,7 @@ const some = (n, f) => Array.from({ length: n }, (_, i) => f(i));
 const near = (o, x, y, r) => Math.hypot(o.x - x, o.y - y) < Math.max(26, r); // 26: a finger is not a needle
 
 export function createCreatures(cx, sea) {
+  const few = sea.W < 700; // a phone shows fewer of each
   const spot = {}; // where to find whom: spot.polvo = { x, y }
   const size = () => clamp(sea.W / 1100, .62, 1.1);
   const there = k => (sea.on(k) ? spot[k] : null);
@@ -73,8 +74,13 @@ export function createCreatures(cx, sea) {
     face(o);
     o.a += (clamp(Math.atan2(o.vy, Math.abs(o.vx) + .3), -.6, .6) - o.a) * .06;
   }
+  // Turns to where it is going, and always finishes the turn.
+  function turn(o, rate = .1, from = .12) {
+    if (Math.abs(o.vx) > from) o.to = Math.sign(o.vx);
+    o.dir += ((o.to ?? Math.sign(o.dir)) - o.dir) * rate;
+  }
   function face(o) {
-    if (Math.abs(o.vx) > .12) o.dir += (Math.sign(o.vx) - o.dir) * .1;
+    turn(o);
     o.x = clamp(o.x, -200, sea.W + 200);
   }
   // Pushes o away from (x, y).
@@ -173,7 +179,7 @@ export function createCreatures(cx, sea) {
     }
   }
   {
-    const list = bed(3, i => ({ s: [1, .7, .85][i], c: ['#f08a4b', '#e2607a', '#f3b94d'][i], spin: 0, up: 0, vy: 0, a: 0 }));
+    const list = bed(few ? 2 : 3, i => ({ s: [1, .7, .85][i], c: ['#f08a4b', '#e2607a', '#f3b94d'][i], spin: 0, up: 0, vy: 0, a: 0 }));
     C.estrela = {
       layer: 'back', things: list,
       update() {
@@ -222,7 +228,7 @@ export function createCreatures(cx, sea) {
     };
   }
   {
-    const list = bed(3, i => ({ c: [['#ef6f6c', '#c94a55'], ['#f2a65a', '#c97a34'], ['#b57edc', '#8a55b0']][i], s: rand(.85, 1.2), glow: 0 }));
+    const list = bed(few ? 2 : 3, i => ({ c: [['#ef6f6c', '#c94a55'], ['#f2a65a', '#c97a34'], ['#b57edc', '#8a55b0']][i], s: rand(.85, 1.2), glow: 0 }));
     const branches = ['M0 4C-2-20 2-30 0-62M0-18C-14-24-18-34-20-50M0-26C12-32 18-40 18-58M-14-32C-24-34-28-40-31-46M13-40C22-42 27-46 31-54', 'M0 4C2-14-3-26 0-48M0-12C14-18 22-28 23-46M0-20C-12-26-16-34-16-54M18-28C27-32 31-36 34-42'];
     C.coral = {
       layer: 'back', things: list,
@@ -389,7 +395,7 @@ export function createCreatures(cx, sea) {
     };
   }
   {
-    const list = some(4, i => swimmer(rand(.2, .7), { s: rand(.7, 1.1), hue: [320, 275, 195, 340][i], gone: 0, zap: 0, x: sea.W * (i + .5) / 4 }));
+    const list = some(few ? 2 : 4, i => swimmer(rand(.2, .7), { s: rand(.7, 1.1), hue: [320, 275, 195, 340][i], gone: 0, zap: 0, x: sea.W * (i + .5) / (few ? 2 : 4) }));
     C['agua-viva'] = {
       layer: 'front', things: list,
       update() {
@@ -610,7 +616,7 @@ export function createCreatures(cx, sea) {
       update() {
         float(o, { slide: .14, wind: .035 });
         if (o.up > 0 || o.vy > 0) { o.up += o.vy; o.vy -= .2; if (o.up <= 0) { o.up = 0; o.vy = 0; sea.disturb(o.x, 8); sea.splash(o.x, o.y, 6, 3); sound.splash(.25); } }
-        o.y -= o.up; if (Math.abs(o.vx) > .3) o.dir += (Math.sign(o.vx) - o.dir) * .05;
+        o.y -= o.up; turn(o, .06, .3);
       },
       draw() { at(o, () => { S('#f7cf2e', 'M-26-10C-22-4-14-9-8-10 0-12 2-14 4-16 20-14 24-4 18 3 8 9-12 9-20 3-25-1-27-6-26-10Z'); S('#e3b31b', 'M-12-5C-4-9 6-8 9-3 4 4-8 3-12-5Z'); E('#f7cf2e', 9, -21, 11, 10.5); S('#ee7a24', 'M18-23C24-24 28-22 29-19 25-16 20-16 18-17Z'); E('#0b1620', 13, -24, 1.9); E('#fff', 13.6, -24.6, .7); }); },
       touch(x, y) { if (!near(o, x, y + 10, 28 * size())) return false; o.vy = 3.4; o.up = Math.max(o.up, 1); o.vx += x < o.x ? 1.2 : -1.2; sound.quack(); return true; },
@@ -645,7 +651,7 @@ export function createCreatures(cx, sea) {
 
   /* ---------- what does not belong here ---------- */
   {
-    const list = some(7, i => ({ x: 0, y: 0, vx: 0, a: rand(-1, 1), dir: 1, kind: i % 3, gone: true, ph: rand(0, TAU), up: 0 }));
+    const list = some(few ? 5 : 7, i => ({ x: 0, y: 0, vx: 0, a: rand(-1, 1), dir: 1, kind: i % 3, gone: true, ph: rand(0, TAU), up: 0 }));
     C.lixo = {
       layer: 'front', things: list,
       enter() { list.forEach((o, i) => { o.gone = false; o.up = 0; o.x = sea.W * (i + rand(.2, .8)) / list.length; o.y = sea.surfaceY(o.x) - rand(0, 40); o.f = o.kind ? rand(.25, 1.1) : 0; }); },

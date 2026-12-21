@@ -105,6 +105,8 @@ body.under { overflow: hidden; }
   border: 0; border-bottom: 2px solid rgba(244, 250, 247, .45); border-radius: 0; padding: 0 2px;
 }
 .ask input::placeholder { color: rgba(244, 250, 247, .7); opacity: 1; }
+.ask input { caret-color: var(--sun); }
+.ask input::selection { background: var(--sun); color: #1a1204; }
 .ask input:focus { outline: none; border-bottom-color: var(--sun); }
 .ask button { min-height: 44px; border: 0; border-radius: 10px; padding: 0 14px; background: var(--sun); color: #1a1204; font-size: 1rem; font-weight: 700; }
 /* Two rows and a bit: more words are there to scroll to. */
@@ -118,6 +120,8 @@ body.under { overflow: hidden; }
   .chips button { flex: none; }
   .tools button[aria-pressed="true"]::after { content: " ✓"; }
 }
+/* While the phone's keyboard is open, only the field: the sea needs the rest. */
+@media (pointer: coarse) { .dock:has(input:focus) .chips { display: none; } }
 /* A phone on its side: the text stays above the water. */
 @media (max-height: 480px) {
   .under .sky { padding-top: 46px; }

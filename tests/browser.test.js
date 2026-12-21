@@ -94,7 +94,7 @@ visit('keyboard only: tab to the bottle, or type mar', DESK, async page => {
   await page.locator('#card').waitFor();
   await page.keyboard.type('mar');
   await page.locator('#game').waitFor();
-  assert.equal(await page.inputValue('#word'), '');
+  assert.equal(await page.inputValue('#word'), 'fish', 'the typed letters do not land in the field');
 });
 
 visit('a direct link into the sea can be left', PHONE, async page => {
@@ -109,6 +109,7 @@ visit('words: known, unknown, switched off, remembered', PHONE_PT, async page =>
   assert.match(await text(page, '#sentence'), /e barco$/);
   assert.equal(await page.getAttribute('#mark', 'aria-label'), 'martembarco');
   assert.match(await text(page, '#note'), /você achou barco/);
+  await say(page, 'sal');
 
   await say(page, 'saudade');
   assert.match(await text(page, '#note'), /“saudade” foi embora numa garrafa/);
@@ -120,7 +121,7 @@ visit('words: known, unknown, switched off, remembered', PHONE_PT, async page =>
 
   await page.reload();
   await page.locator('[data-word=barco]').waitFor();
-  assert.equal(await page.locator('[data-word]').count(), 5);
+  assert.equal(await page.locator('[data-word]').count(), 3);
 });
 
 visit('what is not a word gets an answer and stays in the field', PHONE_PT, async page => {
@@ -131,7 +132,7 @@ visit('what is not a word gets an answer and stays in the field', PHONE_PT, asyn
 });
 
 visit('large text: the field stays wide enough to type in', PHONE, async page => {
-  await dive(page);
+  await dive(page); await say(page, 'fish');
   for (const percent of [130, 200]) {
     await page.evaluate(p => { document.documentElement.style.fontSize = `${p}%`; }, percent);
     assert.ok((await page.locator('#word').boundingBox()).width >= 140, `${percent} %`);
@@ -139,8 +140,8 @@ visit('large text: the field stays wide enough to type in', PHONE, async page =>
 });
 
 for (const [l, word, sentence, note, name, dry] of [
-  ['de', 'Hai', /^das Meer hat Wasser, .* und einen Hai$/, /^du hast einen Hai gefunden! die Fische/, 'meerhathai', /^das Meer hat kein Wasser mehr, aber noch Algen/],
-  ['en', 'tubarão', /^the sea has water, .* and a shark$/, /^you found a shark! the fish/, 'seahasshark', /^the sea has no water left, but it still has seaweed/],
+  ['de', 'Hai', /^das Meer hat Wasser und einen Hai$/, /^du hast einen Hai gefunden! jetzt du/, 'meerhathai', /^das Meer hat kein Wasser mehr, aber noch einen Hai/],
+  ['en', 'tubarão', /^the sea has water and a shark$/, /^you found a shark! now/, 'seahasshark', /^the sea has no water left, but it still has a shark/],
 ])
   visit(`the game speaks ${l}, understands every language, and the name comes back`, PHONE, async page => {
     await page.click(`#langs [lang=${l}]`);
@@ -151,7 +152,7 @@ for (const [l, word, sentence, note, name, dry] of [
     assert.equal(await page.getAttribute('#mark', 'aria-label'), name);
     await page.click('[data-word=agua]');
     assert.match(await text(page, '#sentence'), dry);
-    assert.doesNotMatch(await text(page, '#game'), /pronto|som|surpresa|undefined/);
+    assert.doesNotMatch(await text(page, '#game'), /pronto|som|ideia|undefined/);
     await page.click('#up'); await page.locator('#card').waitFor();
     assert.equal(await page.getAttribute('#mark', 'aria-label'), 'martemagua');
   });
@@ -162,12 +163,52 @@ visit('typed markup stays text', DESK, async page => {
   assert.equal(await page.locator('#said img, #mark img').count(), 0);
 });
 
+visit('the first visit: only water, one tap brings the fish, then one learns the rest', PHONE_PT, async page => {
+  await dive(page);
+  assert.equal(await text(page, '#sentence'), 'o mar tem água');
+  assert.equal(await page.inputValue('#word'), 'peixe');
+  assert.equal(await page.locator('#chips').isVisible(), false);
+  await page.tap('#done');
+  assert.equal(await text(page, '#sentence'), 'o mar tem água e peixe');
+  assert.match(await text(page, '#note'), /agora é com você/);
+  assert.equal(await page.locator('#chips').isVisible(), true);
+  assert.equal(await page.getAttribute('#word', 'placeholder'), 'o que mais?');
+  assert.notEqual(await page.evaluate(() => document.activeElement.id), 'word', 'the keyboard is closed');
+  await page.tap('[data-word=peixe]');
+  assert.equal(await text(page, '#sentence'), 'o mar tem água');
+  await page.click('#up'); await page.locator('#card').waitFor(); await dive(page);
+  assert.equal(await page.inputValue('#word'), '');
+});
+
+visit('a full sea: the oldest thing takes a break', PHONE_PT, async page => {
+  await dive(page);
+  for (const w of ['polvo', 'pato', 'raia', 'coral', 'barco']) await say(page, w);
+  assert.equal(await page.locator('[data-word][aria-pressed=true]').count(), 6);
+  await say(page, 'baleia');
+  assert.match(await text(page, '#note'), /você achou baleia! o mar está cheio: pausa para “polvo”/);
+  assert.equal(await page.getAttribute('[data-word=polvo]', 'aria-pressed'), 'false');
+  assert.equal(await page.locator('[data-word][aria-pressed=true]').count(), 6);
+  assert.doesNotMatch(await text(page, '#sentence'), /polvo/);
+});
+
+visit('the keyboard leaves room: only the field stays while typing on a phone', PHONE_PT, async page => {
+  await dive(page); await say(page, 'peixe');
+  await page.tap('#word');
+  assert.equal(await page.locator('#chips').isVisible(), false);
+  assert.ok((await page.locator('#dock').boundingBox()).height < 90);
+  await page.fill('#word', 'pato'); await page.tap('#done');
+  assert.match(await text(page, '#sentence'), /e pato$/);
+  assert.equal(await page.locator('#chips').isVisible(), true);
+});
+
 visit('the surprise button finds every word', DESK_PT, async page => {
   await dive(page);
-  for (const k of KEYS) if (!WORDS[k].start) await page.locator('#chips button').first().click();
+  assert.equal(await page.locator('.surprise').count(), 0, 'no ideas at first');
+  await say(page, 'saudade'); await say(page, 'amor');
+  for (const k of KEYS) if (!WORDS[k].start) await page.locator('.surprise').click();
   assert.equal(await page.locator('[data-word]').count(), KEYS.length);
   assert.match(await text(page, '#note'), /tudo o que o mar tem/);
-  await page.waitForTimeout(1500); // and all of them together raise no error
+  await page.waitForTimeout(1500);
   for (const x of [100, 500, 900, 1200]) for (const y of [280, 320, 400, 480, 560]) await page.mouse.click(x, y);
   await page.click('[data-word=agua]');
   await page.waitForTimeout(1500);
@@ -195,14 +236,14 @@ visit('day and night rule each other out, weather stays in the sea', DESK_PT, as
   assert.deepEqual([await on('sol'), await on('chuva')], ['false', 'false']);
 });
 
-visit('a returning visitor meets the six newest finds, the rest wait', DESK, async page => {
+visit('a returning visitor meets the three newest finds, the rest wait', DESK, async page => {
   const found = ['polvo', 'concha', 'coral', 'raia', 'pato', 'baleia', 'sereia', 'lixo'];
   await page.evaluate(f => localStorage.setItem('martemagua.found', JSON.stringify(f)), found);
   await page.reload(); await dive(page);
-  assert.equal(await page.locator('[data-word]').count(), 4 + found.length);
+  assert.equal(await page.locator('[data-word]').count(), 1 + found.length);
   assert.equal(await page.getAttribute('[data-word=polvo]', 'aria-pressed'), 'false');
   assert.equal(await page.getAttribute('[data-word=lixo]', 'aria-pressed'), 'false');
-  assert.equal(await page.locator('[data-word][aria-pressed=true]').count(), 4 + 6);
+  assert.equal(await page.locator('[data-word][aria-pressed=true]').count(), 1 + 3);
 });
 
 visit('rubbish can be cleaned up by touch', DESK_PT, async page => {

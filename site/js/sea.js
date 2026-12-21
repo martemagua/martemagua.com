@@ -12,6 +12,7 @@ import { createCreatures } from './creatures.js';
 const SURFACE = 0.38;         // height of the water line in the world
 const LANDING_SURFACE = 0.76; // where the water line sits on the landing page
 const BED = 0.93;             // height of the sand, unless the word field needs the room
+const PACE = 0.5;             // under water time passes this much slower
 const HOURS = { sol: 15, lua: 5 }; // at five the moon hangs low, clear of the text
 
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -23,11 +24,11 @@ export function createSea(cv, { calm = false, clock = () => new Date(), onFrame 
   const cx = cv.getContext('2d');
 
   // Every word is a layer: on or off, and k fades between the two.
-  const L = Object.fromEntries(KEYS.map(k => [k, { on: !!WORDS[k].start, k: WORDS[k].start ? 1 : 0 }]));
+  const L = Object.fromEntries(KEYS.map(k => [k, { on: !!(WORDS[k].start || WORDS[k].card), k: WORDS[k].start || WORDS[k].card ? 1 : 0 }]));
 
   let W = 0, H = 0, N = 0, hs, vs, lD, rD, SY;
   let waterY = 0, T = 0, depth = 0, target = 0, cam = 0;
-  let bed = 0, dock = 0;         // where the sand is, and how much the word field covers
+  let bed = 0, dock = 0, room = 0;         // where the sand is, and how much the word field covers
   let textEnd = 0;               // down to where the game's text reaches; the moon stays below
   let shift = 0;                 // hours the sky is away from the visitor's clock (sol, lua)
   let crest = -300;              // onda: the big wave travels from left to right
@@ -75,7 +76,7 @@ export function createSea(cv, { calm = false, clock = () => new Date(), onFrame 
     const nv = Math.max(3, Math.round(W / 320));
     vents = some(nv, (_, i) => (i + .5) * W / nv + rand(-40, 40));
     pebbles = some(Math.round(W / 22), () => ({ x: rand(0, W), dy: rand(2, 30), r: rand(1.5, 4.5), t: Math.random() }));
-    const want = Math.round(clamp(W * H / 16000, 24, 90));
+    const want = Math.round(clamp(W * H / 20000, 16, 60));
     fish.length = Math.min(fish.length, want);
     for (const o of [...fish, ...bubbles, ...bottles, ...cast.flatMap(([, c]) => c.things)]) { o.x *= sx; o.y *= sy; }
     while (fish.length < want) fish.push(makeFish());
@@ -238,7 +239,7 @@ export function createSea(cv, { calm = false, clock = () => new Date(), onFrame 
     else { disturb(b.x, -.15 * b.r); if (Math.random() < .04) sound.bloop(b.x / W, .12); }
   }
   function updateBubbles() {
-    if (L.bolha.on) for (const v of vents) if (Math.random() < .09) addBubble(v + rand(-6, 6), bedY(v) - 4, rand(1.5, 6.5));
+    if (L.bolha.on) for (const v of vents) if (Math.random() < lerp(.09, .045, depth)) addBubble(v + rand(-6, 6), bedY(v) - 4, rand(1.5, 6.5));
     const hunt = P.in && (P.moved > 0 || P.down);
     for (const b of bubbles) {
       b.vy = Math.max(b.vy - .025, -(.55 + b.r * .17)); b.y += b.vy * (calm ? .6 : 1);
@@ -401,12 +402,12 @@ export function createSea(cv, { calm = false, clock = () => new Date(), onFrame 
     }
   }
   // música: everything bobs to the beat, two beats a second.
-  const hop = x => (L.musica.k < .02 || calm ? 0 : L.musica.k * depth * 9 * Math.abs(Math.sin(T * TAU + (Math.round(x / 90) % 2) * TAU / 4)));
+  const hop = x => (L.musica.k < .02 || calm ? 0 : L.musica.k * depth * 9 * Math.abs(Math.sin(T * TAU / 2 / PACE + (Math.round(x / 90) % 2) * TAU / 4)));
   const MELODY = [.0, .4, .5, .4, .8, .5, .4, .2, .1, .5, .6, .5, .9, .6, .5, .3];
   let beat = 0;
   function updateMusic() {
     if (!L.musica.on) return;
-    const b = Math.floor(T * 4); if (b === beat) return; beat = b;
+    const b = Math.floor(T * 4 / PACE); if (b === beat) return; beat = b;
     if (b % 8 !== 7) sound.pluck(MELODY[b % 16] + .02);
     if (b % 4 === 0) sound.glide(120, 50, .16, .3);
   }
@@ -471,6 +472,7 @@ export function createSea(cv, { calm = false, clock = () => new Date(), onFrame 
   function step() {
     T += 1 / 60;
     for (const k of KEYS) L[k].k += ((L[k].on ? 1 : 0) - L[k].k) * .04;
+    if (room !== dock) { room = Math.abs(dock - room) < 1 || calm ? dock : lerp(room, dock, .06); placeCamera(); } // the sand moves with the word field
     waterY = lerp(waterY, targetLevel(), .02);
     updateWeather(); updateMusic();
     for (let i = 0; i < N; i++) { vs[i] += -.02 * hs[i] - .02 * vs[i]; hs[i] += vs[i]; }
@@ -631,7 +633,7 @@ export function createSea(cv, { calm = false, clock = () => new Date(), onFrame 
     const e = depth * depth * (3 - 2 * depth);
     cam = Math.round(H * (LANDING_SURFACE - SURFACE) * (1 - e));
     // Under water the sand rises above the word field, or nobody would see what lives on it.
-    bed = lerp(H * BED, clamp(H - dock - 24, H * .55, H * BED), e);
+    bed = lerp(H * BED, clamp(H - room - 24, H * .55, H * BED), e);
   }
   let visible = true, last = 0, acc = 0, raf = 0;
   // Reduced motion: the sea is a picture, on the card and in the game, until the visitor lets it move.
@@ -647,13 +649,36 @@ export function createSea(cv, { calm = false, clock = () => new Date(), onFrame 
       sound.on = heard; render();
     });
   }
-  function frame(now) {
-    acc += Math.min(100, now - last); last = now;
-    let n = 0;
-    while (acc >= 1000 / 60 && n < 3) { step(); acc -= 1000 / 60; n++; }
-    if (n === 3) acc = 0;
-    if (depth !== target) { depth = target > depth ? Math.min(target, depth + n / 95) : Math.max(target, depth - n / 70); placeCamera(); }
+  // The simulation takes even steps; the picture shows the moment between the last two.
+  // So it stays smooth at half speed and on screens of any rate.
+  function each(f) {
+    f(boat);
+    for (const l of [fish, bubbles, bottles, drops, food]) for (const o of l) f(o);
+    for (const [, c] of cast) for (const o of c.things) f(o);
+    for (const s of kelp) for (const p of s.pts) f(p);
+  }
+  let before = 0, SYbefore = null;
+  function remember() { each(o => { o.x0 = o.x; o.y0 = o.y; }); before = T; SYbefore = SY.slice(); }
+  function renderBetween(t) {
+    if (!SYbefore || SYbefore.length !== SY.length) { render(); return; }
+    const now = T, level = SY;
+    each(o => {
+      o.x1 = o.x; o.y1 = o.y;
+      const dx = o.x - o.x0, dy = o.y - o.y0;
+      if (Math.abs(dx) < 60 && Math.abs(dy) < 60) { o.x = o.x0 + dx * t; o.y = o.y0 + dy * t; } // new things and jumps from edge to edge stay as they are
+    });
+    T = before + (now - before) * t; SY = level.map((y, i) => SYbefore[i] + (y - SYbefore[i]) * t);
     render();
+    T = now; SY = level; each(o => { o.x = o.x1; o.y = o.y1; });
+  }
+  function frame(now) {
+    const passed = Math.min(100, now - last), beat = 1000 / 60 / lerp(1, PACE, depth);
+    last = now; acc += passed;
+    let n = 0;
+    while (acc >= beat && n < 3) { remember(); step(); acc -= beat; n++; }
+    if (n === 3) acc = 0;
+    if (depth !== target) { depth = target > depth ? Math.min(target, depth + passed / 1600) : Math.max(target, depth - passed / 1200); placeCamera(); }
+    renderBetween(Math.min(1, acc / beat));
     schedule();
   }
   function schedule() {
@@ -675,7 +700,7 @@ export function createSea(cv, { calm = false, clock = () => new Date(), onFrame 
       if (L[k].on === on) return;
       L[k].on = on;
       if (on && depth > 0) creatures[k]?.enter?.();
-      if (on && k === 'barco') { boat.x = -110; boat.vx = 1.4; }
+      if (on && k === 'barco') { boat.x = -70; boat.vx = 2.6; }
       if (on && k === 'bolha') for (const v of vents) for (let i = 0; i < 5; i++) addBubble(v + rand(-10, 10), bedY(v) - rand(4, 40), rand(2, 7));
       if (k === 'agua') disturb(W / 2, on ? -10 : 10);
       sound.pluck((KEYS.indexOf(k) + 1) / (KEYS.length + 1));
@@ -683,7 +708,7 @@ export function createSea(cv, { calm = false, clock = () => new Date(), onFrame 
     },
     sendBottle(word) { sendBottle(word); settle(300); },
     listen(fn) { tell = fn; },                    // things that happen by themselves
-    keepClear(top, bottom) { textEnd = top; dock = bottom; placeCamera(); if (still()) render(); }, // what text and word field cover
+    keepClear(top, bottom) { textEnd = top; dock = bottom; if (depth === 0 || calm) room = dock; placeCamera(); if (still()) render(); }, // what text and word field cover
     move(on) { moving = on; last = performance.now(); schedule(); render(); }, // only asked with reduced motion
     tilt(angle) { rocking = false; leaning = angle; },
     rock(on) { rocking = on; leaning = 0; },      // without a sensor the sea rocks by itself

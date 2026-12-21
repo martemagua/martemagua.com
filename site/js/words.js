@@ -5,6 +5,7 @@
 //                understood anyway, and so are the words of all three languages,
 //                whichever one the page speaks.
 //   start: there from the beginning
+//   card: always in the sea on the card, but to be found in the game
 //   deep: only while the visitor is in the sea, never on the card
 //   not: words that go when this one comes
 export const WORDS = {
@@ -12,15 +13,15 @@ export const WORDS = {
     pt: ['água', ''],
     de: ['Wasser', ''],
     en: ['water', ''] },
-  alga: { start: true,
+  alga: { card: true,
     pt: ['alga', ''],
     de: ['Algen', '', 'Alge', 'Seetang', 'Tang'],
     en: ['seaweed', '', 'kelp', 'algae'] },
-  peixe: { start: true,
+  peixe: { card: true,
     pt: ['peixe', '', 'sardinha', 'cardume'],
     de: ['Fische', '', 'Fisch', 'Sardine', 'Sardinen', 'Fischschwarm'],
     en: ['fish', '', 'fishes', 'sardine'] },
-  bolha: { start: true,
+  bolha: { card: true,
     pt: ['bolha', ''],
     de: ['Blasen', '', 'Blase', 'Luftblase', 'Luftblasen'],
     en: ['bubbles', '', 'bubble'] },
