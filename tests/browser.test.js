@@ -224,7 +224,9 @@ test('server: headers, missing pages, the address in the Impressum', async () =>
   const get = p => fetch(BASE + p);
   const home = await get('/');
   assert.match(home.headers.get('content-security-policy'), /default-src 'none'/);
-  assert.match(home.headers.get('cache-control'), /max-age=0, must-revalidate/);
+  for (const p of ['/', '/impressum', '/datenschutz'])
+    assert.equal((await get(p)).headers.get('cache-control'), 'public, max-age=0, must-revalidate, no-transform', p);
+  assert.equal((await get('/js/main.js')).headers.get('cache-control'), 'public, max-age=0, must-revalidate');
   assert.match((await get('/js/main.js')).headers.get('content-type'), /javascript/);
   assert.equal((await get('/fonts/bricolage-grotesque.woff2')).headers.get('cache-control'), 'public, max-age=31536000, immutable');
   // The tests build with an invented address; the real one is only at Cloudflare.
