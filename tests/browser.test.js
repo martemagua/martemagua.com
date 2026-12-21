@@ -250,11 +250,13 @@ visit('rubbish can be cleaned up by touch', DESK_PT, async page => {
   await dive(page);
   await say(page, 'lixo');
   const clean = page.locator('#note', { hasText: 'o mar está limpo' });
-  for (let round = 0; round < 12 && !await clean.count(); round++)
+  for (let round = 0; round < 12 && !await clean.count(); round++) {
+    await page.waitForTimeout(150); // it is still falling in from above
     await page.evaluate(() => { // sweep over the whole sea
       const sea = document.getElementById('sea');
-      for (let y = 290; y < 600; y += 24) for (let x = 12; x < innerWidth; x += 24) sea.dispatchEvent(new PointerEvent('pointerdown', { clientX: x, clientY: y, pointerType: 'mouse' }));
+      for (let y = 230; y < innerHeight; y += 24) for (let x = 12; x < innerWidth; x += 24) sea.dispatchEvent(new PointerEvent('pointerdown', { clientX: x, clientY: y, pointerType: 'mouse' }));
     });
+  }
   assert.equal(await clean.count(), 1);
   assert.equal(await page.getAttribute('[data-word=lixo]', 'aria-pressed'), 'false');
 });
