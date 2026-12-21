@@ -1,6 +1,8 @@
-// The hidden game: "o mar tem ___". Which words the visitor has found stays
+// The hidden game: "o mar tem ___", "das Meer hat ___", "the sea has ___".
+// It speaks the language chosen on the card. Which words the visitor has found stays
 // in this browser and is sent nowhere.
-import { KEYS, WORDS, clean, findWord, shortList, remark, greeting } from './words.js';
+import { KEYS, WORDS, clean, plain, findWord, phrase, nameOf, remark } from './words.js';
+import { seaTexts, shortList, greeting } from './seatexts.js';
 import { createTilt } from './tilt.js';
 import { sound } from './sound.js';
 
@@ -9,10 +11,11 @@ const STORE = 'martemagua.found';
 const AT_ONCE = 6; // so many found things greet a returning visitor; the rest wait for a tap
 
 function load() {
-  try { return JSON.parse(localStorage.getItem(STORE)).filter(k => k in WORDS); } catch { return []; }
+  try { return JSON.parse(localStorage.getItem(STORE)).filter(k => KEYS.includes(k)); } catch { return []; }
 }
 
-export function createGame(sea, mark, calm) {
+export function createGame(sea, mark, calm, language) {
+  let lang = language(), t = seaTexts[lang];
   const found = new Set([...KEYS.filter(k => WORDS[k].start), ...load()]);
   const greeters = [...found].filter(k => !WORDS[k].start && !WORDS[k].deep).slice(-AT_ONCE);
   for (const k of greeters) sea.set(k, true);
@@ -23,11 +26,15 @@ export function createGame(sea, mark, calm) {
   const save = () => { try { localStorage.setItem(STORE, JSON.stringify([...found])); } catch { /* private window */ } };
 
   function sentence() {
-    const names = [...here].filter(k => k !== 'agua').map(k => WORDS[k].name);
+    const things = [...here].filter(k => k !== 'agua').map(k => phrase(k, lang));
     $('sentence').textContent = has('agua')
-      ? `o mar tem ${shortList(['água', ...names])}`
-      : `o mar já não tem água${names.length ? `, mas tem ${shortList(names)}` : ''}`;
+      ? `${t.has} ${shortList([phrase('agua', lang), ...things], t)}`
+      : t.dry + (things.length ? t.dryBut(shortList(things, t)) : '');
   }
+
+  // mar·tem·polvo, meer·hat·krake, sea·has·octopus. Without a word it is the name of the page.
+  const title = word => (word ? mark.show(...t.mark, word) : mark.show('mar', 'tem', 'agua'));
+  const titleOf = k => title(lang === 'pt' ? plain(nameOf(k, lang)) : nameOf(k, lang).toLowerCase());
 
   // The surprise first, then the newest: on a phone only a few fit without swiping.
   function chips() {
@@ -35,11 +42,11 @@ export function createGame(sea, mark, calm) {
       const b = document.createElement('button');
       b.type = 'button';
       if (k) {
-        b.textContent = WORDS[k].name; b.dataset.word = k;
+        b.textContent = nameOf(k, lang); b.dataset.word = k;
         b.setAttribute('aria-pressed', has(k));
         b.onclick = () => toggle(k, !has(k));
       } else {
-        b.textContent = 'surpresa'; b.className = 'surprise';
+        b.textContent = t.surprise; b.className = 'surprise';
         b.onclick = surprise;
       }
       return b;
@@ -57,34 +64,34 @@ export function createGame(sea, mark, calm) {
   function toggle(k, on) {
     if (on) for (const other of WORDS[k].not ?? []) if (has(other)) put(other, false);
     put(k, on);
-    mark.show(k === 'agua' && !on ? 'sem' : 'tem', on || k === 'agua' ? k : 'agua');
-    $('note').textContent = on ? remark(k, has) : '';
+    if (k === 'agua') { if (on) title(); else mark.show(...t.noWater); } else if (on) titleOf(k); else title();
+    $('note').textContent = on ? remark(k, has, lang) : '';
     sentence();
   }
 
   function submit(raw) {
     const word = clean(raw);
     if (!word) {
-      if (raw.trim()) $('note').textContent = 'o mar só entende letras.';
+      if (raw.trim()) $('note').textContent = t.letters;
       return false; // the text stays, to be corrected
     }
     const k = findWord(word);
     if (!k) {
       sea.sendBottle(word);
-      mark.show('tem', word);
-      $('note').textContent = `“${word}” foi embora numa garrafa.`;
+      title(word);
+      $('note').textContent = t.bottle(word);
       return true;
     }
     const isNew = !found.has(k);
     found.add(k); save();
     toggle(k, true);
-    if (isNew) { chips(); $('note').textContent = `você achou ${WORDS[k].name}! ${found.size === KEYS.length ? 'e com isso, tudo o que o mar tem. por enquanto.' : remark(k, has)}`.trim(); }
+    if (isNew) { chips(); $('note').textContent = `${t.found(phrase(k, lang))} ${found.size === KEYS.length ? t.all : remark(k, has, lang)}`.trim(); }
     return true;
   }
 
   function surprise() {
     const hidden = KEYS.filter(k => !found.has(k)), off = KEYS.filter(k => !has(k));
-    const pool = hidden.length ? hidden : off.length ? off : ['saudade'];
+    const pool = hidden.length ? hidden : off.length ? off : [t.unknown];
     submit(pool[Math.floor(Math.random() * pool.length)]);
     $('chips').firstChild.focus({ preventScroll: true });
   }
@@ -111,20 +118,20 @@ export function createGame(sea, mark, calm) {
     const sensor = await tilt.start();
     if (!swinging()) { tilt.stop(); return; } // switched off while the phone was asking
     if (!sensor) sea.rock(true);
-    $('note').textContent = sensor ? 'incline o celular.' : 'o mar balança sozinho.';
+    $('note').textContent = sensor ? t.lean : t.rocks;
   }
   swing.addEventListener('click', () => setSwing(!swinging()));
 
   sea.listen(what => {
     if (what !== 'limpo') return;
-    put('lixo', false); sentence(); mark.show('tem', 'agua');
-    $('note').textContent = 'o mar está limpo. obrigado!';
+    put('lixo', false); sentence(); title();
+    $('note').textContent = t.clean;
   });
 
   // The field hints at words not found yet, and at one the sea does not know.
   let example = 0;
   const nextExample = () => {
-    const hidden = [...KEYS.filter(k => !found.has(k)).map(k => WORDS[k].name), 'saudade'];
+    const hidden = [...KEYS.filter(k => !found.has(k)).map(k => nameOf(k, lang)), t.unknown];
     input.placeholder = `${hidden[example % hidden.length]}…`; example += 5;
   };
   nextExample();
@@ -135,10 +142,20 @@ export function createGame(sea, mark, calm) {
   const sizes = new ResizeObserver(measure);
   sizes.observe(dock); sizes.observe($('said'));
 
+  // The language may have been changed on the card since the last dive.
+  function speak() {
+    lang = language(); t = seaTexts[lang];
+    for (const [id, text] of [['sound', t.sound], ['tilt', t.tilt], ['motion', t.motion], ['up', t.up], ['has', t.has], ['done', t.done]]) $(id).textContent = text;
+    for (const id of ['sound', 'tilt', 'motion']) $(id).dataset.on = t.on;
+    $('game').setAttribute('aria-label', t.game); $('chips').setAttribute('aria-label', t.chips);
+    nextExample();
+  }
+
   return {
     enter() {
+      speak();
       sentence(); chips(); measure();
-      $('note').textContent = `${greeting(new Date().getHours())}! escreva uma palavra e veja o que o mar tem.`;
+      $('note').textContent = `${greeting(new Date().getHours(), t)}! ${t.intro}`;
     },
     leave() {
       if (!has('agua')) put('agua', true);
@@ -146,7 +163,7 @@ export function createGame(sea, mark, calm) {
       if (swinging()) setSwing(false);
       if (calm) setMotion(false);
       if (sound.on) $('sound').click();
-      input.value = ''; mark.show('tem', 'agua');
+      input.value = ''; title();
     },
   };
 }

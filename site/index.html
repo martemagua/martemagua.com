@@ -18,7 +18,7 @@
 <script type="module" src="/js/main.js"></script>
 </head>
 <body>
-<!-- The texts here are the English fallback. js/i18n.js holds all three languages. -->
+<!-- The texts here are the English fallback. js/i18n.js holds all three languages, js/seatexts.js those of the game. -->
 <main>
   <section class="hero" id="hero">
     <canvas id="sea" aria-hidden="true"></canvas>
@@ -35,7 +35,7 @@
         </ul>
       </div>
 
-      <div class="said" id="said" lang="pt-BR" hidden>
+      <div class="said" id="said" hidden>
         <p class="sentence" id="sentence"></p>
         <p class="note" id="note" aria-live="polite"></p>
       </div>
@@ -52,20 +52,20 @@
       </svg>
     </button>
 
-    <div class="game" id="game" lang="pt-BR" role="group" aria-label="O mar" tabindex="-1" hidden>
+    <div class="game" id="game" role="group" aria-label="The sea" tabindex="-1" hidden>
       <div class="tools">
-        <button id="sound" type="button" aria-pressed="false">som</button>
-        <button id="tilt" type="button" aria-pressed="false">balanço</button>
-        <button id="motion" type="button" aria-pressed="false" hidden>movimento</button>
-        <button id="up" type="button">voltar à tona</button>
+        <button id="sound" type="button" aria-pressed="false">sound</button>
+        <button id="tilt" type="button" aria-pressed="false">rocking</button>
+        <button id="motion" type="button" aria-pressed="false" hidden>motion</button>
+        <button id="up" type="button">back up</button>
       </div>
       <form class="dock" id="dock" autocomplete="off">
         <div class="ask">
-          <label for="word">o mar tem</label>
+          <label for="word" id="has">the sea has</label>
           <input id="word" name="word" maxlength="18" enterkeyhint="send" autocapitalize="none" autocorrect="off" spellcheck="false">
-          <button type="submit">pronto</button>
+          <button type="submit" id="done">go</button>
         </div>
-        <div class="chips" id="chips" role="group" aria-label="O que o mar tem"></div>
+        <div class="chips" id="chips" role="group" aria-label="What the sea has"></div>
       </form>
     </div>
   </section>

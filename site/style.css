@@ -91,7 +91,7 @@ body.under { overflow: hidden; }
   padding: 0 var(--gutter); display: flex; flex-direction: row-reverse; justify-content: space-between; pointer-events: none; color: var(--ink);
 }
 .tools button { pointer-events: auto; min-height: 44px; border: 0; background: none; padding: 0 2px; font-weight: 600; text-decoration: underline; text-underline-offset: .3em; text-decoration-thickness: 1px; }
-.tools button[aria-pressed="true"]::after { content: " ligado"; }
+.tools button[aria-pressed="true"]::after { content: " " attr(data-on); }
 
 .dock {
   position: absolute; left: 50%; width: min(680px, 100% - 24px); transform: translateX(-50%);
@@ -101,7 +101,7 @@ body.under { overflow: hidden; }
 .ask { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 1.1875rem; }
 .ask label { font-weight: 700; white-space: nowrap; }
 .ask input {
-  flex: 1 1 5em; font: inherit; color: var(--foam); background: none; min-height: 44px;
+  flex: 1 1 6em; font: inherit; color: var(--foam); background: none; min-height: 44px;
   border: 0; border-bottom: 2px solid rgba(244, 250, 247, .45); border-radius: 0; padding: 0 2px;
 }
 .ask input::placeholder { color: rgba(244, 250, 247, .7); opacity: 1; }

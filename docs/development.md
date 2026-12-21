@@ -20,9 +20,9 @@ Open [`site/js/content.js`](../site/js/content.js).
 
 ## Add a word to the sea
 
-1. One entry in [`site/js/words.js`](../site/js/words.js): name, other
-   spellings, and the line the page says when it appears (`tip`). `deep: true`
-   keeps it off the card.
+1. One entry in [`site/js/words.js`](../site/js/words.js) with a line for each
+   language: how the sentence says it ("eine Krake"), what the page says when
+   it appears, and other spellings. `deep: true` keeps it off the card.
 2. A block with the same name in
    [`site/js/creatures.js`](../site/js/creatures.js): where it goes
    (`update`), what it looks like (`draw`), what happens when it is touched
@@ -76,6 +76,7 @@ npm run test:browser
 | `sea.js` | The simulation and its drawing; the camera that dives |
 | `creatures.js` | Everything that lives in the sea or floats on it |
 | `game.js`, `words.js` | *o mar tem ___*: field, words, what was found |
+| `seatexts.js` | What the game says around the words, in three languages |
 | `tilt.js` | Which way the phone is held |
 | `mark.js` | The waving name |
 | `demos/` | The miniatures of the apps |

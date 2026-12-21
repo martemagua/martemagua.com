@@ -4,7 +4,8 @@ import { readFileSync, existsSync } from 'node:fs';
 import { impressum } from '../build.js';
 import { links, projects } from '../site/js/content.js';
 import { LANGS, texts, pickLanguage } from '../site/js/i18n.js';
-import { KEYS, WORDS, PAIRS, MAX_LENGTH, clean, findWord, list, shortList, remark, greeting, plain } from '../site/js/words.js';
+import { KEYS, WORDS, PAIRS, MAX_LENGTH, clean, findWord, nameOf, spellings, remark, plain } from '../site/js/words.js';
+import { seaTexts, list, shortList, greeting } from '../site/js/seatexts.js';
 import { createCreatures } from '../site/js/creatures.js';
 import { lean } from '../site/js/tilt.js';
 import { palette, skyAt, contrast, moonPhase, GLOW, TEXT_REACH } from '../site/js/sky.js';
@@ -47,28 +48,30 @@ test('language: own choice, then the browser, then English', () => {
 
 test('words are found with or without accents, in the plural and in capitals', () => {
   for (const [raw, key] of [['água', 'agua'], ['AGUA', 'agua'], ['a\u0301gua', 'agua'], ['algas', 'alga'], [' Peixes ', 'peixe'], ['sardinhas', 'peixe'], ['luzes', 'luz'], ['plâncton', 'luz'], ['barco!', 'barco'],
-    ['Tubarões', 'tubarao'], ['águas-vivas', 'agua-viva'], ['cavalos marinhos', 'cavalo-marinho'], ['corais', 'coral'], ['baús', 'tesouro'], ['estrelas do mar', 'estrela'], ['músicas', 'musica'], ['navio', 'barco']])
+    ['Tubarões', 'tubarao'], ['águas-vivas', 'agua-viva'], ['cavalos marinhos', 'cavalo-marinho'], ['corais', 'coral'], ['baús', 'tesouro'], ['estrelas do mar', 'estrela'], ['músicas', 'musica'], ['navio', 'barco'],
+    ['Krake', 'polvo'], ['octopuses', 'polvo'], ['Möwen', 'gaivota'], ['moewe', 'gaivota'], ['Muell', 'lixo'], ['U-Boot', 'submarino'], ['sharks', 'tubarao'], ['Meerjungfrau', 'sereia'], ['jellyfish', 'agua-viva']])
     assert.equal(findWord(raw), key, raw);
-  for (const raw of ['saudade', '', '   ', 'constructor', '__proto__', 'mar']) assert.equal(findWord(raw), null, raw);
+  for (const raw of ['saudade', 'Fernweh', 'wanderlust', '', '   ', 's', 'constructor', '__proto__', 'mar', 'Meer', 'sea']) assert.equal(findWord(raw), null, raw);
 });
 
 test('no two words share a spelling', () => {
-  const all = KEYS.flatMap(k => [k, ...(WORDS[k].also ?? [])]);
+  const all = KEYS.flatMap(spellings);
   assert.equal(new Set(all).size, all.length);
-  for (const k of KEYS) assert.equal(plain(WORDS[k].name), k);
+  for (const k of KEYS) assert.equal(plain(nameOf(k, 'pt')), k);
   for (const form of all) assert.ok(form.length <= MAX_LENGTH && plain(clean(form)) === form, `${form} can be typed`);
 });
 
 test('words name only words that exist, and every new one says something', () => {
   for (const k of KEYS) {
     for (const other of WORDS[k].not ?? []) assert.ok(WORDS[other].not.includes(k), `${k} and ${other} rule each other out`);
-    if (!WORDS[k].start) assert.ok(WORDS[k].tip, k);
+    for (const l of LANGS) assert.ok(WORDS[k][l][0] && (WORDS[k].start || WORDS[k][l][1]), `${k} ${l}`);
   }
-  for (const [a, b, text] of PAIRS) assert.ok(WORDS[a] && WORDS[b] && text, `${a}, ${b}`);
-  assert.equal(remark('sol', k => k === 'chuva'), 'olha, um arco-íris!');
-  assert.equal(remark('chuva', k => k === 'sol'), 'olha, um arco-íris!');
-  assert.equal(remark('sol', () => false), WORDS.sol.tip);
-  assert.equal(remark('agua', () => false), '');
+  for (const [a, b, texts] of PAIRS) for (const l of LANGS) assert.ok(WORDS[a] && WORDS[b] && texts[l], `${a}, ${b} ${l}`);
+  assert.deepEqual(['de', 'en', 'pt'].map(l => nameOf('polvo', l)), ['Krake', 'octopus', 'polvo']);
+  assert.equal(remark('sol', k => k === 'chuva', 'pt'), 'olha, um arco-íris!');
+  assert.equal(remark('chuva', k => k === 'sol', 'de'), 'schau, ein Regenbogen!');
+  assert.equal(remark('sol', () => false, 'en'), WORDS.sol.en[1]);
+  assert.equal(remark('agua', () => false, 'pt'), '');
 });
 
 test('every word that is not part of sea.js itself has a creature', () => {
@@ -114,12 +117,21 @@ test('typed text is cut down to letters', () => {
   assert.equal(clean('🐙 1234'), '');
 });
 
-test('Portuguese lists and greetings', () => {
-  assert.equal(list(['água']), 'água');
-  assert.equal(list(['água', 'alga', 'peixe']), 'água, alga e peixe');
-  assert.equal(shortList(['a', 'b', 'c', 'd', 'e', 'f'], 5), 'a, b, c, d, e e f');
-  assert.equal(shortList(['a', 'b', 'c', 'd', 'e', 'f', 'g'], 5), 'c, d, e, f, g e mais 2 coisas');
-  assert.deepEqual([3, 9, 15, 21].map(greeting), ['boa noite', 'bom dia', 'boa tarde', 'boa noite']);
+test('the game has every text in all three languages', () => {
+  for (const l of LANGS) for (const k in seaTexts.pt) {
+    assert.equal(typeof seaTexts[l][k], typeof seaTexts.pt[k], `${l}.${k}`);
+    if (Array.isArray(seaTexts.pt[k])) assert.equal(seaTexts[l][k].length, seaTexts.pt[k].length, `${l}.${k}`);
+  }
+});
+
+test('lists and greetings', () => {
+  const { pt, de } = seaTexts;
+  assert.equal(shortList(['a', 'b', 'c', 'd', 'e', 'f', 'g'], de), 'c, d, e, f, g und 2 weitere Dinge');
+  assert.equal(list(['água'], pt), 'água');
+  assert.equal(list(['água', 'alga', 'peixe'], pt), 'água, alga e peixe');
+  assert.equal(shortList(['a', 'b', 'c', 'd', 'e', 'f'], pt), 'a, b, c, d, e e f');
+  assert.equal(shortList(['a', 'b', 'c', 'd', 'e', 'f', 'g'], pt), 'c, d, e, f, g e mais 2 coisas');
+  assert.deepEqual([3, 9, 15, 21].map(h => greeting(h, pt)), ['boa noite', 'bom dia', 'boa tarde', 'boa noite']);
 });
 
 test('text in the sky is readable at every minute of the day', () => {

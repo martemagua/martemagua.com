@@ -114,7 +114,7 @@ export function createCreatures(cx, sea) {
         }
         o.x = clamp(o.x + o.vx, 30, sea.W - 30); face(o);
         sink(o, o.jet > 0 ? Math.sin(o.jet / 55 * Math.PI) * 50 : 0, 4);
-        for (const p of puffs) { p.x += p.vx; p.y += p.vy; p.vx *= .96; p.r += .22; p.a -= .0034; }
+        for (const p of puffs) { p.x += p.vx; p.y += p.vy; p.vx *= .96; p.r += .22; p.y = Math.max(p.y, sea.surfaceY(p.x) + p.r + 4); p.a -= .0034; }
         puffs = puffs.filter(p => p.a > 0);
         if (puffs.length) sea.scare(puffs[0].x, puffs[0].y, 130, .8);
         sea.scare(o.x, o.y - 20, 70, .3);
@@ -582,7 +582,8 @@ export function createCreatures(cx, sea) {
           else {
             if (o.x > sea.W - 40) o.way = -1; else if (o.x < 40) o.way = 1;
             o.vx += (o.way * 1.5 + sea.wind * .8 - o.vx) * .02; const high = 30 + i * 14; // low, because the text is above
-            o.vy += ((top - high + Math.sin(sea.T * .9 + o.ph) * 10 - o.y) * .012 - o.vy) * .06;
+            const y = Math.max(top - high + Math.sin(sea.T * .9 + o.ph) * 10, Math.min(sea.textEnd + 18, top - 12)); // below the text
+            o.vy += ((y - o.y) * .012 - o.vy) * .06;
             if (o.t < 0) { const prey = sea.depth > .9 && nearest(o, [...sea.food, ...sea.fish.filter(f => f.y < top + 60)], 130); o.mode = prey ? 'dive' : 'land'; o.t = 500; if (o.mode === 'land') sound.gull(); }
           }
           o.x += o.vx; o.y += o.vy; face(o); o.a = clamp(o.vy * .12, -.5, .9);

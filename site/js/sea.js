@@ -417,6 +417,7 @@ export function createSea(cv, { calm = false, clock = () => new Date(), onFrame 
     get fish() { return L.peixe.on ? fish : []; }, get food() { return food; }, get kelp() { return kelp; },
     get wind() { return wind(); }, get lean() { return -slope; },
     get dark() { return clamp(Math.max(L.luz.k * depth, 1 - daylight(hourNow())), 0, 1); },
+    get textEnd() { return textEnd * depth; },
     get wave() { return L.onda.k > .5 && depth > .5 ? crest : null; },
     P, boat, surfaceY, bedY, disturb, splash, addBubble, hop,
     on: k => L[k].on,
