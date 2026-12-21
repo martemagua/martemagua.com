@@ -6,7 +6,7 @@
   "scripts": {
     "build": "node build.js",
     "start": "node build.js && wrangler dev --port 8080",
-    "test": "node --test --test-reporter=spec tests/unit.test.js",
+    "test": "node --test --test-reporter=spec tests/unit.test.js tests/about.test.js",
     "test:browser": "node --test --test-reporter=spec tests/browser.test.js"
   },
   "devDependencies": {

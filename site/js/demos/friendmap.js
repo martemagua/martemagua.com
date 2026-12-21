@@ -25,12 +25,13 @@ const COLORS = { climb: '#3E7CB1', school: '#C98A1E', work: '#5AA469' };
 // name, circle, weeks since last seen
 const PEOPLE = [['', null, 0], ['Nora', 'climb', 1], ['Emre', 'climb', 3], ['Ida', 'climb', 2], ['Paul', 'climb', 9], ['Lena', 'school', 5], ['Jonas', 'school', 14], ['Mia', 'school', 7], ['Tarek', 'school', 1], ['Sofia', 'work', 1], ['Ben', 'work', 4], ['Alma', 'work', 11], ['Rui', null, 20]];
 export const LINKS = [[0, 1], [0, 2], [0, 3], [0, 5], [0, 6], [0, 8], [0, 9], [0, 10], [1, 2], [2, 3], [1, 4], [5, 7], [5, 6], [6, 8], [9, 10], [10, 11], [3, 9], [7, 12]];
-const W = 520, H = 400, NS = 'http://www.w3.org/2000/svg';
+const NS = 'http://www.w3.org/2000/svg';
+export const WIDE = [520, 400], NARROW = [380, 460]; // the picture on a desktop and on a phone
 
 export const neighbours = i => LINKS.flatMap(([a, b]) => (a === i ? [b] : b === i ? [a] : []));
 
 // One step of the physics; returns how much still moves.
-export function settle(nodes, held = -1) {
+export function settle(nodes, [W, H], held = -1) {
   const force = nodes.map(n => ({ x: (W / 2 - n.x) * .0012, y: (H / 2 - n.y) * .005 }));
   nodes.forEach((a, i) => nodes.forEach((b, j) => {
     if (i >= j) return;
@@ -56,13 +57,13 @@ export function settle(nodes, held = -1) {
   return moving;
 }
 
-export function start() {
-  const side = { climb: [130, 110], school: [390, 120], work: [260, 320], null: [430, 300] };
+export function start([W, H]) {
+  const side = { climb: [W * .25, H * .28], school: [W * .75, H * .3], work: [W * .5, H * .8], null: [W * .83, H * .75] };
   const nodes = PEOPLE.map(([name, circle, weeks], i) => {
     const [x, y] = i ? side[circle] : [W / 2, H / 2];
     return { i, name, circle, weeks, x: x + Math.cos(i * 2.4) * 30 * !!i, y: y + Math.sin(i * 2.4) * 30 * !!i, vx: 0, vy: 0 };
   });
-  for (let i = 0; i < 500; i++) settle(nodes);
+  for (let i = 0; i < 500; i++) settle(nodes, [W, H]);
   return nodes;
 }
 
@@ -71,16 +72,17 @@ const s = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag);
 export function mount(host, t) {
   host.classList.add('fm');
   host.innerHTML = '<div class="fm-chips" role="group"></div><p class="fm-card" aria-live="polite"></p>';
+  const size = host.clientWidth < 460 ? NARROW : WIDE, [W, H] = size;
   const chips = host.firstChild, card = host.lastChild;
   chips.setAttribute('aria-label', t.circles);
   const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'fm-map' });
   host.insertBefore(svg, card);
-  const nodes = start();
+  const nodes = start(size);
   const blobs = Object.fromEntries(Object.keys(COLORS).map(c => [c, s('polygon', { class: 'fm-blob', fill: COLORS[c], stroke: COLORS[c] }, svg)]));
   const lines = LINKS.map(() => s('line', { class: 'fm-line' }, svg));
   const dots = nodes.map(n => {
     const g = s('g', { class: 'fm-dot', tabindex: 0, role: 'button', 'aria-pressed': false }, svg), name = n.i ? n.name : t.you;
-    s('circle', { r: 24, fill: 'transparent' }, g);
+    s('circle', { r: 28, fill: 'transparent' }, g);
     s('circle', { r: n.i ? 14 : 19, fill: n.i ? COLORS[n.circle] ?? '#8b877c' : '#1E1E1A', stroke: '#FDFCF9', 'stroke-width': 2.5 }, g);
     s('text', { y: n.i ? 30 : 36 }, g).textContent = name;
     return g;
@@ -109,7 +111,7 @@ export function mount(host, t) {
     cancelAnimationFrame(raf);
     raf = requestAnimationFrame(() => {
       if (!host.isConnected) return;
-      const moving = settle(nodes, held); draw();
+      const moving = settle(nodes, size, held); draw();
       if (moving > .3 || held >= 0) run();
     });
   }

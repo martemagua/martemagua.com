@@ -13,6 +13,9 @@
 /impressum
   ! Cache-Control
   Cache-Control: public, max-age=0, must-revalidate, no-transform
+/martin
+  ! Cache-Control
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
 /datenschutz
   ! Cache-Control
   Cache-Control: public, max-age=0, must-revalidate, no-transform

@@ -71,3 +71,10 @@ export function palette(hour) {
   }
   return { ...p, ink };
 }
+
+// The topmost water, darkened just enough for light text on it.
+export function waterForText(p) {
+  let c = p.waterTop;
+  for (let i = 0; i < 40 && contrast(LIGHT, c) < READABLE; i++) c = mix(c, DARK, 0.04);
+  return c;
+}
