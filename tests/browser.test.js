@@ -236,5 +236,6 @@ test('server: health, headers, missing pages', { skip: !process.env.CONTAINER },
   const imprint = await (await get('/impressum.html')).text();
   assert.match(imprint, /Musterweg 1/);
   assert.doesNotMatch(imprint, /kann gerade nicht/);
+  assert.match(imprint, /<!--email_off--><a href="mailto:info@martemagua\.com"/);
   for (const p of ['/private/', '/private/anschrift.html', '/files/', '/files/cv.pdf', '/files../healthz.json', '/.git/config']) assert.ok([403, 404].includes((await get(p)).status), p);
 });
