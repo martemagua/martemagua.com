@@ -1,5 +1,4 @@
-// Texts of the landing page. The game is always in Portuguese: its texts are
-// in index.html and game.js.
+// Texts of the start page. The texts of the game are kept with the game.
 export const LANGS = ['de', 'en', 'pt'];
 
 export const texts = {
