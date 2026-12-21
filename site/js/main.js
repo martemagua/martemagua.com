@@ -27,7 +27,7 @@ function setLanguage(l) {
   $('bottle').setAttribute('aria-label', t.bottle);
   $('langs').setAttribute('aria-label', t.language);
   for (const b of $('langs').children) b.setAttribute('aria-pressed', b.lang === l);
-  $('links').replaceChildren(...links.filter(x => x.url).map(x => el('li', {}, el('a', { href: x.url, textContent: x.label[l] }))));
+  $('links').replaceChildren(...links.filter(x => x.url && (x.url !== '#projects' || projects.length)).map(x => el('li', {}, el('a', { href: x.url, textContent: x.label[l] }))));
   demos.disconnect();
   $('project-list').replaceChildren(...projects.map(p => {
     const li = el('li', {}, el('div', { className: 'about' },
@@ -40,18 +40,27 @@ function setLanguage(l) {
     return li;
   }));
 }
+async function loadDemo(target, language, attempt = 0) {
+  try {
+    // A failed import is remembered by the browser, so a retry needs a new address.
+    const demo = await import(`./demos/${target.dataset.demo}.js${attempt ? `?${attempt}` : ''}`);
+    if (!target.isConnected) return; // the language was switched meanwhile
+    const t = demo.texts[language];
+    target.setAttribute('role', 'group'); target.setAttribute('aria-label', t.label);
+    target.replaceChildren();
+    demo.mount(target, t, { lang: root.lang, calm });
+  } catch (error) {
+    console.error(error);
+    target.replaceChildren(el('div', { className: 'failed', role: 'status' }, el('p', { textContent: texts[language].demoFailed }),
+      el('button', { type: 'button', textContent: texts[language].retry, onclick: () => loadDemo(target, language, attempt + 1) })));
+  }
+}
 // A miniature is fetched only when the visitor is about to reach it.
 const demos = new IntersectionObserver(entries => {
   for (const { isIntersecting, target } of entries) {
     if (!isIntersecting) continue;
     demos.unobserve(target);
-    const language = lang;
-    import(`./demos/${target.dataset.demo}.js`).then(demo => {
-      if (!target.isConnected) return; // the language was switched meanwhile
-      const t = demo.texts[language];
-      target.setAttribute('role', 'group'); target.setAttribute('aria-label', t.label);
-      demo.mount(target, t, { lang: root.lang, calm });
-    });
+    loadDemo(target, lang);
   }
 }, { rootMargin: '300px' });
 let stored = null;

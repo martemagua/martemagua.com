@@ -35,7 +35,7 @@ test('the English in index.html is the English in i18n.js', () => {
 });
 
 test('links are https or files on this site', () => {
-  for (const { url } of [...links, ...projects]) assert.ok(!url || /^(https:\/\/|\/|mailto:)/.test(url), url);
+  for (const { url } of [...links, ...projects]) assert.ok(!url || /^(https:\/\/|\/|mailto:|#projects$)/.test(url), url);
 });
 
 test('language: own choice, then the browser, then English', () => {
@@ -155,7 +155,7 @@ test('moon: new on 6 Jan 2000, full two weeks later', () => {
 });
 
 test('every file the page names exists, and nothing comes from elsewhere', () => {
-  for (const f of ['index.html', '404.html', 'impressum.html', 'datenschutz.html']) {
+  for (const f of ['index.html', 'martin.html', '404.html', 'impressum.html', 'datenschutz.html']) {
     const s = readFileSync(new URL(`../site/${f}`, import.meta.url), 'utf8');
     for (const [, u] of s.matchAll(/(?:src|href)="(\/[^"]+)"/g)) assert.ok(['', '.html'].some(end => existsSync(new URL(`../site${u}${end}`, import.meta.url))), u);
     assert.doesNotMatch(s, /<(?:script|img)[^>]+src="https?:/);
@@ -196,11 +196,13 @@ test('Fernweh demo: distances are right', () => {
 });
 
 test('Friend Map demo: the net settles, inside the picture, with room between people', () => {
-  const nodes = friendmap.start();
-  assert.ok(friendmap.settle(nodes) < .3, 'or the animation never stops');
-  for (const a of nodes) {
-    assert.ok(a.x > 0 && a.x < 520 && a.y > 0 && a.y < 400);
-    for (const b of nodes) if (a.i < b.i) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > 30, `${a.name} and ${b.name}`);
+  for (const size of [friendmap.WIDE, friendmap.NARROW]) {
+    const nodes = friendmap.start(size);
+    assert.ok(friendmap.settle(nodes, size) < .3, 'or the animation never stops');
+    for (const a of nodes) {
+      assert.ok(a.x > 0 && a.x < size[0] && a.y > 0 && a.y < size[1]);
+      for (const b of nodes) if (a.i < b.i) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > 44, `${size}: ${a.name} and ${b.name}`);
+    }
   }
 });
 

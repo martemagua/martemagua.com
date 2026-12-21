@@ -2,17 +2,17 @@
 // amounts are invented; the rules are a simplified version of the real ones.
 export const texts = {
   de: {
-    label: 'HausManager im Kleinen', bill: 'Rechnung', heat: 'Heizung', waste: 'Müll', insurance: 'Versicherung', key: 'verteilt nach',
+    label: 'HausManager im Kleinen', bill: 'Rechnung', heat: 'Heizung', waste: 'Müll', insurance: 'Versicherung', key: 'Verteilt nach',
     area: 'Wohnfläche', people: 'Personen', units: 'Wohnungen', leaves: 'Familie Brandt zieht aus',
     never: 'gar nicht', end: m => `Ende ${m}`, empty: 'Leerstand', owner: 'zahlt der Vermieter', total: 'Summe',
   },
   en: {
-    label: 'HausManager in miniature', bill: 'Bill', heat: 'Heating', waste: 'Waste', insurance: 'Insurance', key: 'split by',
+    label: 'HausManager in miniature', bill: 'Bill', heat: 'Heating', waste: 'Waste', insurance: 'Insurance', key: 'Split by',
     area: 'floor area', people: 'people', units: 'flats', leaves: 'The Brandt family moves out',
     never: 'not at all', end: m => `end of ${m}`, empty: 'Vacant', owner: 'paid by the landlord', total: 'Total',
   },
   pt: {
-    label: 'HausManager em miniatura', bill: 'Conta', heat: 'Aquecimento', waste: 'Lixo', insurance: 'Seguro', key: 'dividida por',
+    label: 'HausManager em miniatura', bill: 'Conta', heat: 'Aquecimento', waste: 'Lixo', insurance: 'Seguro', key: 'Dividida por',
     area: 'área', people: 'pessoas', units: 'apartamentos', leaves: 'A família Brandt se muda',
     never: 'não se muda', end: m => `fim de ${m}`, empty: 'Vago', owner: 'o proprietário paga', total: 'Total',
   },
@@ -43,10 +43,10 @@ export function mount(host, t, { lang }) {
   host.classList.add('hm');
   const options = (name, keys) => `<label><span>${t[name]}</span><select name="${name}">${keys.map(k => `<option value="${k}">${t[k]}</option>`).join('')}</select></label>`;
   host.innerHTML = `<div class="hm-form">${options('bill', Object.keys(BILLS))}${options('key', ['area', 'people', 'units'])}
-    <label class="hm-wide"><span>${t.leaves}: <output></output></span><input type="range" min="1" max="12" value="8"></label></div>
+    <label class="hm-wide"><span>${t.leaves}: <em></em></span><input type="range" min="1" max="12" value="8"></label></div>
     <div class="hm-bar" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <table><tbody></tbody><tfoot><tr><th scope="row">${t.total}</th><td></td><td></td></tr></tfoot></table>`;
-  const [bill, key] = host.querySelectorAll('select'), range = host.querySelector('input'), out = host.querySelector('output');
+  const [bill, key] = host.querySelectorAll('select'), range = host.querySelector('input'), out = host.querySelector('em');
   const money = new Intl.NumberFormat(lang, { style: 'currency', currency: 'EUR' }), month = new Intl.DateTimeFormat(lang, { month: 'long', timeZone: 'UTC' });
   const body = host.querySelector('tbody');
   body.innerHTML = '<tr><th scope="row"><i></i><span></span></th><td></td><td></td></tr>'.repeat(4);

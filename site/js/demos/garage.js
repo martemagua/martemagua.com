@@ -4,19 +4,19 @@ export const texts = {
   de: {
     label: 'Garage im Kleinen', km: 'Kilometerstand', services: 'Service', names: ['Ölservice', 'Bremsflüssigkeit', 'Reifen'],
     ok: 'in Ordnung', soon: 'bald fällig', late: 'überfällig', left: n => `noch ${n} km`, over: n => `seit ${n} km`, done: 'Erledigen',
-    low: n => `Das ist weniger als beim letzten Service (${n} km).`, none: 'Noch kein Service gebucht. Fahr los.',
+    low: n => `Das ist weniger als beim letzten Service (${n} km).`, overdue: n => (n === 1 ? 'Ein Service ist überfällig.' : `${n} Services sind überfällig.`), none: 'Noch kein Service gebucht. Fahr los.',
     sum: (n, money) => `${n === 1 ? '1 Service' : `${n} Services`} gebucht, zusammen ${money}`,
   },
   en: {
     label: 'Garage in miniature', km: 'Odometer', services: 'Services', names: ['Oil service', 'Brake fluid', 'Tyres'],
     ok: 'fine', soon: 'due soon', late: 'overdue', left: n => `${n} km to go`, over: n => `for ${n} km`, done: 'Done',
-    low: n => `That is less than at the last service (${n} km).`, none: 'No service booked yet. Start driving.',
+    low: n => `That is less than at the last service (${n} km).`, overdue: n => (n === 1 ? 'One service is overdue.' : `${n} services are overdue.`), none: 'No service booked yet. Start driving.',
     sum: (n, money) => `${n === 1 ? '1 service' : `${n} services`} booked, ${money} in total`,
   },
   pt: {
     label: 'Garage em miniatura', km: 'Quilometragem', services: 'Serviços', names: ['Troca de óleo', 'Fluido de freio', 'Pneus'],
     ok: 'em dia', soon: 'vence em breve', late: 'atrasado', left: n => `faltam ${n} km`, over: n => `há ${n} km`, done: 'Feito',
-    low: n => `É menos que no último serviço (${n} km).`, none: 'Nenhum serviço registrado. Pode dirigir.',
+    low: n => `É menos que no último serviço (${n} km).`, overdue: n => (n === 1 ? 'Um serviço está atrasado.' : `${n} serviços estão atrasados.`), none: 'Nenhum serviço registrado. Pode dirigir.',
     sum: (n, money) => `${n === 1 ? '1 serviço registrado' : `${n} serviços registrados`}, ${money} no total`,
   },
 };
@@ -64,7 +64,7 @@ export function mount(host, t, { lang }) {
     range.setAttribute('aria-valuetext', `${n.format(km)} km`);
     spokes.forEach(g => g.setAttribute('transform', `rotate(${(km - FROM) / 250 * 37})`));
     road.setAttribute('transform', `translate(${-((km - FROM) / 250 * 13 % 60)} 0)`);
-    const low = km < last;
+    const low = km < last, late = due.filter(d => state(d, km) === 'late').length;
     rows.forEach((li, i) => {
       const s = state(due[i], km);
       li.className = s;
@@ -72,7 +72,7 @@ export function mount(host, t, { lang }) {
       li.querySelector('span').textContent = s === 'late' ? t.over(n.format(km - due[i])) : t.left(n.format(due[i] - km));
       li.querySelector('button').hidden = s === 'ok' || low;
     });
-    const text = low ? t.low(n.format(last)) : booked ? t.sum(booked, money.format(spent)) : t.none;
+    const text = low ? t.low(n.format(last)) : booked ? t.sum(booked, money.format(spent)) : late ? t.overdue(late) : t.none;
     if (note.textContent !== text) note.textContent = text;
   }
   range.addEventListener('input', show);
