@@ -11,15 +11,15 @@ Every other pushed branch gets a test address of its own.
 2. **Connect:** Cloudflare dashboard → *Workers & Pages* → *Create
    application* → connect GitHub. Allow access to `martemagua.com` only, and
    choose it.
-   - Worker name: `martemagua` (it must match `wrangler.jsonc`)
+   - Worker name: `martemagua-com` (it must match `wrangler.jsonc`)
    - Build command: `npm run build`
    - Deploy command: `npx wrangler deploy`
 3. **Address for the Impressum:** in the same form, under the build variables
    and secrets, add `IMPRESSUM_ADDRESS` as a **secret**, both lines separated
    by a bar: `street and number|postcode and town`. Without it the build of
    `main` stops on purpose.
-4. **Deploy.** The page is now at `https://martemagua.<account>.workers.dev`,
-   an address nobody knows and search engines are told to ignore.
+4. **Deploy.** The page is now at `https://martemagua-com.<account>.workers.dev`,
+   an address search engines are told to ignore.
 5. **Look at it on a phone:** does the sea move smoothly, does the bottle lead
    into the game, does the keyboard leave the field visible, does the sound
    work, do the five miniatures work? Is the address in the Impressum right?
