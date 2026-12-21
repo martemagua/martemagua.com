@@ -1,0 +1,24 @@
+name: check
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+      - run: npm install --no-save playwright@1.63.0 && npx playwright install --with-deps chromium
+      - run: docker build --build-arg COMMIT=ci -t martemagua:latest .
+      - run: docker run -d --name site --user 568:3000 --read-only --tmpfs /tmp -p 8080:8080 martemagua:latest
+      - run: curl -fsS --retry 10 --retry-all-errors --retry-delay 1 http://localhost:8080/healthz
+      - run: npm run test:browser
+        env:
+          CONTAINER: ci

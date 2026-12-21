@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Martemagua by Martin Ulmer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Martemagua by Martin Ulmer: who I am and what I make.">
+<link rel="canonical" href="https://martemagua.com/">
+<meta property="og:title" content="Martemagua by Martin Ulmer">
+<meta property="og:description" content="Who I am and what I make.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://martemagua.com/">
+<meta property="og:image" content="https://martemagua.com/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/js/main.js"></script>
+</head>
+<body>
+<!-- The texts here are the English fallback. js/i18n.js holds all three languages. -->
+<main>
+  <section class="hero" id="hero">
+    <canvas id="sea" aria-hidden="true"></canvas>
+    <div class="sky">
+      <h1 class="mark" id="mark" aria-label="martemagua"><span aria-hidden="true">mar</span><span class="thin" aria-hidden="true">tem</span><span aria-hidden="true">agua</span></h1>
+
+      <div class="card" id="card">
+        <p class="by" data-t="by">by Martin Ulmer</p>
+        <p class="intro" data-t="intro">Hi, I'm Martin. Martemagua is my nickname, and this is where I keep the things I make.</p>
+        <p class="name" data-t="name">mar + tem + água is Portuguese for “the sea has water”.</p>
+        <ul class="links" id="links">
+          <li><a href="https://github.com/martemagua">GitHub</a></li>
+        </ul>
+      </div>
+
+      <div class="said" id="said" lang="pt-BR" hidden>
+        <p class="sentence" id="sentence"></p>
+        <p class="note" id="note" aria-live="polite"></p>
+      </div>
+    </div>
+
+    <div class="langs" id="langs" role="group" aria-label="Language" hidden></div>
+
+    <button class="bottle" id="bottle" type="button" aria-label="A bottle is drifting on the water. Dive in?" hidden>
+      <svg viewBox="0 0 64 28" width="64" height="28" aria-hidden="true">
+        <rect x="13" y="8" width="24" height="12" rx="2" fill="#f3e3b8"/>
+        <path d="M6 4h31c6 0 8 5 11 5h7v10h-7c-3 0-5 5-11 5H6c-3 0-4-2-4-4V8c0-2 1-4 4-4z" fill="#7fd0b0" fill-opacity=".45" stroke="#e6fff4" stroke-width="1.6"/>
+        <path d="M8 8h22" stroke="#fff" stroke-opacity=".8" stroke-width="1.6" stroke-linecap="round"/>
+        <rect x="54" y="10" width="8" height="8" rx="1.5" fill="#b07a45"/>
+      </svg>
+    </button>
+
+    <div class="game" id="game" lang="pt-BR" role="group" aria-label="O mar" tabindex="-1" hidden>
+      <div class="tools">
+        <button id="sound" type="button" aria-pressed="false">som</button>
+        <button id="up" type="button">voltar à tona</button>
+      </div>
+      <form class="dock" id="dock" autocomplete="off">
+        <div class="ask">
+          <label for="word">o mar tem</label>
+          <input id="word" name="word" maxlength="18" enterkeyhint="send" autocapitalize="none" autocorrect="off" spellcheck="false">
+          <button type="submit">pronto</button>
+        </div>
+        <div class="chips" id="chips" role="group" aria-label="O que o mar tem"></div>
+      </form>
+    </div>
+  </section>
+
+  <section class="projects" id="projects" aria-labelledby="projects-title">
+    <h2 id="projects-title" data-t="projects">Projects</h2>
+    <ul id="project-list">
+      <li><a href="https://github.com/martemagua/martemagua.com"><strong>martemagua.com</strong><span>This page. Written by hand, without a framework, and deeper than it looks at first.</span></a></li>
+    </ul>
+  </section>
+</main>
+
+<footer id="footer">
+  <p data-t="privacy">No cookies, no tracking.</p>
+  <p><a href="https://github.com/martemagua/martemagua.com" data-t="source">Source code</a></p>
+</footer>
+</body>
+</html>

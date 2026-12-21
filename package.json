@@ -1,0 +1,11 @@
+{
+  "name": "martemagua.com",
+  "private": true,
+  "type": "module",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "python3 -m http.server 8080 --directory site",
+    "test": "node --test --test-reporter=spec tests/unit.test.js",
+    "test:browser": "node --test --test-reporter=spec tests/browser.test.js"
+  }
+}

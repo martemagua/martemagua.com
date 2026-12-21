@@ -1,0 +1,173 @@
+// The site in a real browser. BASE says where it runs (see docs/development.md).
+import test, { before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+const { chromium } = createRequire(import.meta.url)('playwright');
+
+const BASE = process.env.BASE ?? 'http://localhost:8080';
+const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+const DESK = { viewport: { width: 1280, height: 800 } };
+let browser;
+before(async () => { browser = await chromium.launch(); });
+after(() => browser.close());
+
+// Opens the page, and fails the test on any error or any request to another site.
+function visit(name, options, body, { hour = 12, path = '/' } = {}) {
+  test(name, { timeout: 40000 }, async () => {
+    const context = await browser.newContext({ locale: 'en-GB', ...options });
+    const page = await context.newPage(), wrong = [];
+    page.on('pageerror', e => wrong.push(e.message));
+    page.on('console', m => m.type() === 'error' && wrong.push(m.text()));
+    page.on('request', r => r.url().startsWith(BASE) || wrong.push(`request to ${r.url()}`));
+    try {
+      await page.clock.install({ time: new Date(2026, 5, 10, hour) });
+      await page.goto(BASE + path);
+      await page.waitForSelector('#bottle:visible, #game:visible');
+      await body(page, context);
+      assert.deepEqual(wrong, []);
+    } finally { await context.close(); }
+  });
+}
+const text = (page, sel) => page.locator(sel).innerText();
+const dive = async page => { await page.locator('#bottle').click({ force: true }); await page.locator('#game').waitFor(); };
+const say = async (page, word) => { await page.fill('#word', word); await page.keyboard.press('Enter'); };
+
+for (const [locale, lang, project] of [['de-DE', 'de', 'Projekte'], ['pt-BR', 'pt-BR', 'Projetos'], ['fr-FR', 'en', 'Projects']])
+  visit(`speaks to a ${locale} browser in ${lang}`, { ...PHONE, locale }, async page => {
+    assert.equal(await page.getAttribute('html', 'lang'), lang);
+    assert.equal(await text(page, 'h2'), project);
+  });
+
+visit('the chosen language is remembered', DESK, async page => {
+  await page.click('#langs [lang=de]');
+  assert.equal(await page.title(), 'Martemagua von Martin Ulmer');
+  await page.reload();
+  assert.equal(await text(page, 'h2'), 'Projekte');
+});
+
+for (const [name, size] of [['small phone', { width: 320, height: 568 }], ['phone', { width: 390, height: 844 }], ['phone on its side', { width: 740, height: 360 }], ['tablet', { width: 820, height: 1180 }], ['desktop', { width: 1280, height: 800 }], ['large screen', { width: 2200, height: 1200 }]])
+  visit(`fits a ${name}, card and game, in every language`, { viewport: size }, async page => {
+    const sideways = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    for (const l of ['de', 'en', 'pt']) {
+      await page.click(`#langs [lang=${l}]`);
+      assert.ok(await sideways() <= 0, l);
+      const card = await page.locator('#card').boundingBox(), hero = await page.locator('#hero').boundingBox();
+      assert.ok(card.y + card.height <= hero.height * 0.76, `${l}: the card ends at ${card.y + card.height}, the water starts at ${hero.height * 0.76}`);
+    }
+    await dive(page);
+    await say(page, 'bioluminescênciaaa');
+    const [mark, said, dock] = await Promise.all(['#mark', '#said', '#dock'].map(s => page.locator(s).boundingBox()));
+    const last = await page.locator('#mark i').last().boundingBox();
+    assert.ok(last.x + last.width <= size.width, 'the longest word fits');
+    assert.ok(mark.y > 40 && said.y + said.height <= dock.y, 'text and field do not overlap');
+  });
+
+visit('bottle: dive, and three ways back up', DESK, async page => {
+  for (const up of [() => page.click('#up'), () => page.keyboard.press('Escape'), () => page.goBack()]) {
+    await dive(page);
+    assert.ok(page.url().endsWith('#mar'));
+    assert.equal(await page.locator('#card').isVisible(), false);
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'word');
+    await up();
+    await page.locator('#card').waitFor();
+    assert.ok(!page.url().endsWith('#mar'));
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'bottle');
+  }
+});
+
+visit('keyboard only: tab to the bottle, or type mar', DESK, async page => {
+  await page.locator('#bottle').focus();
+  await page.keyboard.press('Enter');
+  await page.locator('#game').waitFor();
+  await page.keyboard.press('Escape');
+  await page.locator('#card').waitFor();
+  await page.keyboard.type('mar');
+  await page.locator('#game').waitFor();
+  assert.equal(await page.inputValue('#word'), '');
+});
+
+visit('a direct link into the sea can be left', PHONE, async page => {
+  assert.equal(await page.locator('#card').isVisible(), false);
+  await page.click('#up');
+  await page.locator('#card').waitFor();
+}, { path: '/#mar' });
+
+visit('words: known, unknown, switched off, remembered', PHONE, async page => {
+  await dive(page);
+  await say(page, 'Barcos');
+  assert.match(await text(page, '#sentence'), /e barco$/);
+  assert.equal(await page.getAttribute('#mark', 'aria-label'), 'martembarco');
+  assert.match(await text(page, '#note'), /você achou barco/);
+
+  await say(page, 'polvo');
+  assert.match(await text(page, '#note'), /“polvo” foi embora numa garrafa/);
+  assert.equal(await page.getAttribute('#mark', 'aria-label'), 'martempolvo');
+
+  await page.click('[data-word=agua]');
+  assert.match(await text(page, '#sentence'), /já não tem água/);
+  assert.equal(await page.getAttribute('#mark', 'aria-label'), 'marsemagua');
+
+  await page.reload();
+  await page.locator('[data-word=barco]').waitFor();
+  assert.equal(await page.locator('[data-word]').count(), 5);
+});
+
+visit('typed markup stays text', DESK, async page => {
+  await dive(page);
+  await say(page, '<img src=x>');
+  assert.equal(await page.locator('#said img, #mark img').count(), 0);
+});
+
+visit('the surprise button finds every word', DESK, async page => {
+  await dive(page);
+  for (let i = 0; i < 3; i++) await page.locator('#chips button').last().click();
+  assert.equal(await page.locator('[data-word]').count(), 7);
+});
+
+visit('sound can be switched on and off, and stops at the surface', DESK, async page => {
+  await dive(page);
+  await page.click('#sound');
+  assert.equal(await page.getAttribute('#sound', 'aria-pressed'), 'true');
+  await page.click('#up');
+  assert.equal(await page.getAttribute('#sound', 'aria-pressed'), 'false');
+});
+
+const picture = page => page.evaluate(() => document.getElementById('sea').toDataURL());
+visit('the sea moves by itself', PHONE, async page => {
+  const a = await picture(page); await page.waitForTimeout(400);
+  assert.notEqual(a, await picture(page));
+});
+visit('reduced motion: the landing page stands still, the game works', { ...PHONE, reducedMotion: 'reduce' }, async page => {
+  const a = await picture(page); await page.waitForTimeout(400);
+  assert.equal(a, await picture(page));
+  await dive(page); await say(page, 'sal');
+  assert.match(await text(page, '#sentence'), /sal/);
+});
+
+visit('touching the water still lets the page scroll', PHONE, async page => {
+  assert.equal(await page.locator('#sea').evaluate(e => getComputedStyle(e).touchAction), 'pan-y');
+  await page.touchscreen.tap(120, 720);
+});
+
+test('without JavaScript the card is complete', async () => {
+  const context = await browser.newContext({ javaScriptEnabled: false }), page = await context.newPage();
+  await page.goto(BASE);
+  assert.match(await text(page, 'main'), /by Martin Ulmer[\s\S]*GitHub[\s\S]*Projects/);
+  assert.equal(await page.locator('#bottle').isVisible(), false);
+  await context.close();
+});
+
+// The container only: a plain file server has no /healthz.
+test('server: health, headers, missing pages', { skip: !process.env.CONTAINER }, async () => {
+  const get = p => fetch(BASE + p);
+  assert.deepEqual(await (await get('/healthz')).json(), { ok: true, commit: process.env.CONTAINER });
+  const home = await get('/');
+  assert.match(home.headers.get('content-security-policy'), /default-src 'none'/);
+  assert.equal(home.headers.get('cache-control'), 'no-cache');
+  assert.match((await get('/js/main.js')).headers.get('content-type'), /javascript/);
+  assert.match((await get('/fonts/bricolage-grotesque.woff2')).headers.get('cache-control'), /immutable/);
+  const lost = await get('/nothing');
+  assert.equal(lost.status, 404);
+  assert.match(await lost.text(), /o mar não tem isso/);
+  for (const p of ['/files/', '/files/cv.pdf', '/files../healthz.json', '/.git/config']) assert.ok([403, 404].includes((await get(p)).status), p);
+});

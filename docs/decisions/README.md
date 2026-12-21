@@ -1,14 +1,12 @@
 # Decision records
 
-One short file per technical decision, numbered in order: `0001-…`, `0002-…`.
-Each one says what we had to decide, which options we looked at, what we
-picked, and what that costs us. Copy [0000-template.md](0000-template.md) to
-start a new one.
-
-Records are never rewritten. If we change our minds, a new record replaces the
-old one and the old one is marked *Superseded by 00NN*. That way the history of
-*why* stays readable.
+One short file per real decision, numbered in order: what had to be decided,
+the options, the choice and what it costs. Records are not rewritten. If we
+change our minds, a new record replaces the old one, which is marked
+*Superseded by 00NN*.
 
 | # | Decision | Status |
 |---|---|---|
 | [0001](0001-record-decisions.md) | Record technical decisions in this folder | Accepted |
+| [0002](0002-personal-page-first.md) | A personal page first, the sea as an Easter egg | Accepted |
+| [0003](0003-plain-files-small-server.md) | Plain files, served by nginx in a container | Accepted |
