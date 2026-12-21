@@ -157,7 +157,7 @@ visit('touching the water still lets the page scroll', PHONE, async page => {
   await page.touchscreen.tap(120, 720);
 });
 
-const demo = async (page, name) => { const d = page.locator(`[data-demo=${name}]`); await d.scrollIntoViewIfNeeded(); await d.locator('button, select').first().waitFor(); return d; };
+const demo = async (page, name) => { const d = page.locator(`[data-demo=${name}]`); await d.scrollIntoViewIfNeeded(); await d.locator('button, select, input').first().waitFor(); return d; };
 visit('demos load only when the visitor gets near', PHONE, async page => {
   let loaded = 0;
   page.on('request', r => { if (r.url().includes('/demos/')) loaded++; });
@@ -182,6 +182,19 @@ for (const [name, size] of [['phone', PHONE], ['desktop', DESK]])
     assert.match(await hm.innerText(), /€3,840\.00/);
     await hm.locator('input').fill('12');
     assert.match(await hm.innerText(), /not at all[\s\S]*€1,574\.40/);
+
+    const ev = await demo(page, 'events');
+    assert.match(await ev.innerText(), /May 30[\s\S]*Race, in 13 days[\s\S]*Been to 2 of 5/);
+    await ev.locator('input').fill('365');
+    assert.match(await ev.innerText(), /Finished in 52:10[\s\S]*Been to 5 of 5/);
+
+    const ga = await demo(page, 'garage');
+    assert.equal(await ga.locator('button:visible').count(), 1); // the oil service is due soon
+    await ga.locator('input').fill('62000');
+    await ga.getByRole('button', { name: 'Oil service' }).click();
+    assert.match(await ga.innerText(), /Oil service\s+15,000 km to go[\s\S]*for 1,000 km[\s\S]*1 service booked, €240/);
+    await ga.locator('input').fill('60000');
+    assert.match(await ga.innerText(), /less than at the last service \(62,000 km\)/);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 
     await page.evaluate(() => scrollTo(0, 0));

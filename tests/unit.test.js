@@ -8,6 +8,8 @@ import { palette, skyAt, contrast, moonPhase, GLOW, TEXT_REACH } from '../site/j
 
 import * as friendmap from '../site/js/demos/friendmap.js';
 import * as fernweh from '../site/js/demos/fernweh.js';
+import * as events from '../site/js/demos/events.js';
+import * as garage from '../site/js/demos/garage.js';
 import * as hausmanager from '../site/js/demos/hausmanager.js';
 
 const html = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
@@ -89,7 +91,7 @@ test('every file the page names exists, and nothing comes from elsewhere', () =>
 });
 
 test('demos: every project has one, with all texts in three languages', () => {
-  const known = { friendmap, fernweh, hausmanager };
+  const known = { friendmap, fernweh, hausmanager, events, garage };
   for (const p of projects.filter(p => p.demo)) {
     const { texts: t } = known[p.demo];
     for (const l of LANGS) {
@@ -98,6 +100,10 @@ test('demos: every project has one, with all texts in three languages', () => {
     }
   }
   for (const l of LANGS) assert.equal(fernweh.texts[l].names.length, fernweh.TRIPS.length);
+  for (const l of LANGS) {
+    for (const k of ['kinds', 'memories']) assert.equal(events.texts[l][k].length, events.EVENTS.length);
+    assert.equal(garage.texts[l].names.length, garage.SERVICES.length);
+  }
 });
 
 test('HausManager demo: every split adds up to the cent, vacancy goes to the landlord', () => {
@@ -122,4 +128,14 @@ test('Friend Map demo: the net settles, inside the picture, with room between pe
     assert.ok(a.x > 0 && a.x < 520 && a.y > 0 && a.y < 400);
     for (const b of nodes) if (a.i < b.i) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > 30, `${a.name} and ${b.name}`);
   }
+});
+
+test('Events demo: days are counted from the right date', () => {
+  const [concert] = events.EVENTS; // 14 February, day 45
+  assert.deepEqual([44, 45, 46].map(d => events.daysLeft(concert, d)), [1, 0, -1]);
+  assert.equal(new Date(events.dateOf(365)).toISOString().slice(0, 10), `${events.YEAR}-12-31`);
+});
+
+test('Garage demo: fine, due soon, overdue', () => {
+  assert.deepEqual([52999, 53000, 53999, 54000].map(km => garage.state(54000, km)), ['ok', 'soon', 'soon', 'late']);
 });

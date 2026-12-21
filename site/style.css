@@ -184,6 +184,36 @@ body.under { overflow: hidden; }
 .hm .none { visibility: hidden; }
 @media (max-width: 500px) { .hm td:nth-child(2) { display: none; } }
 
+.demo ul { display: grid; gap: 0; margin: 0; }
+.demo ul li { display: flex; grid-template-columns: none; }
+
+.events { background: #f5f2ec; color: #1c1a21; }
+.ev, .ga { display: grid; align-content: center; gap: 14px; padding: 20px; }
+.ev label > span, .ga label > span { display: block; font-weight: 700; font-size: 1.125rem; font-variant-numeric: tabular-nums; }
+.ev input, .ga input { width: 100%; height: 44px; margin: 0; }
+.ev input { accent-color: #b93f0d; }
+.ev ul { gap: 10px; }
+.ev li { align-items: stretch; gap: 0; }
+.ev-stub { flex: none; width: 74px; padding: 9px 0; display: grid; place-content: center; text-align: center; line-height: 1.15; color: #fff; background: var(--k); border-radius: 10px 0 0 10px; transition: transform .3s; }
+.ev-stub b { font-size: 1.375rem; }
+.ev-paper { flex: 1; display: grid; align-content: center; gap: 1px; padding: 10px 14px; background: #fffdf9; border: 1px solid #dcd5c9; border-left: 2px dashed #b9b0a1; border-radius: 0 10px 10px 0; transition: transform .3s; }
+.ev-paper span { color: #5d5864; }
+.ev .past .ev-stub { transform: translate(-3px, 1px) rotate(-3deg); clip-path: polygon(0 0, 97% 0, 92% 14%, 98% 29%, 91% 43%, 96% 58%, 90% 72%, 97% 86%, 92% 100%, 0 100%); }
+.ev .past .ev-paper { transform: translateX(5px); border-left: 0; clip-path: polygon(3px 0, 100% 0, 100% 100%, 3px 100%, 9px 86%, 1px 72%, 7px 58%, 2px 43%, 9px 29%, 2px 14%); }
+.ev > p { font-weight: 600; }
+
+.garage { background: #f7f6f4; color: #1d2023; }
+.ga svg { display: block; width: min(100%, 340px); margin: 0 auto; }
+.ga input { accent-color: #c21a28; }
+.ga li { align-items: center; gap: 12px; min-height: 60px; border-top: 1px solid #d5d3cf; }
+.ga li > div { flex: 1; display: grid; }
+.ga li span { color: #5c636a; font-variant-numeric: tabular-nums; }
+.ga em { font-style: normal; font-weight: 600; font-size: .9375rem; padding: 3px 10px; border-radius: 6px; background: #dcefe0; color: #1b5a27; white-space: nowrap; }
+.ga .soon em { background: #fbe6bd; color: #6f4100; }
+.ga .late em { background: #fcd4d7; color: #97061a; }
+.ga li button { border: 0; border-radius: 8px; background: #c21a28; color: #fff; padding: 0 14px; font-weight: 600; }
+.ga > p { min-height: 1.4em; font-weight: 600; }
+
 main:has(#projects[hidden]) + footer { background: linear-gradient(var(--water), var(--deep)); padding-top: 48px; }
 footer { background: var(--deep); padding: 0 var(--gutter) calc(env(safe-area-inset-bottom, 0px) + 32px); display: flex; flex-wrap: wrap; gap: 4px 28px; align-items: center; }
 footer a { display: inline-block; padding: 10px 0; }

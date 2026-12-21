@@ -36,4 +36,20 @@ export const projects = [
       pt: 'Os custos de uma casa e o acerto anual com os inquilinos. Cada conta é dividida entre os apartamentos, dia por dia, por área, pessoas ou medidor. Se um apartamento fica vazio, o proprietário paga a parte dele. No fim sai um demonstrativo pronto em PDF.',
     },
   },
+  {
+    name: 'Events', demo: 'events',
+    text: {
+      de: 'Alles, wo ich war: Konzerte, Theater, Läufe, Ausstellungen. Aus einem Ticket liest eine KI Datum und Ort und sucht den Rest dazu, etwa Vorband und Setlist. Ist der Abend vorbei, wird das Ticket abgerissen, und die Fotos von damals kommen dazu.',
+      en: 'Everything I went to: concerts, theatre, races, exhibitions. An AI reads date and place from a ticket and looks up the rest, such as the support act and the setlist. Once the evening is over, the ticket is torn off and the photos from that night join it.',
+      pt: 'Tudo a que eu fui: shows, teatro, corridas, exposições. Uma IA lê a data e o lugar no ingresso e procura o resto, como a banda de abertura e o repertório. Quando a noite acaba, o ingresso é destacado e as fotos daquele dia entram junto.',
+    },
+  },
+  {
+    name: 'Garage', demo: 'garage',
+    text: {
+      de: 'Das Serviceheft für die Autos. Eine KI liest Werkstattrechnungen und TÜV-Berichte, ich prüfe und bestätige. Daraus entstehen Verlauf und Kosten je Auto, und die App meldet, was nach Kilometern oder Datum als Nächstes fällig ist.',
+      en: 'The service book for the cars. An AI reads workshop invoices and inspection reports, I check and confirm. That gives each car its history and costs, and the app says what is due next, by mileage or by date.',
+      pt: 'O livro de manutenção dos carros. Uma IA lê as notas da oficina e os laudos de inspeção, eu confiro e confirmo. Daí saem o histórico e os custos de cada carro, e o app avisa o que vence em seguida, por quilometragem ou por data.',
+    },
+  },
 ];

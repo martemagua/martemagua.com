@@ -10,7 +10,7 @@
 ## Later
 
 - The CV, once it exists: a PDF on the server and its address in `content.js`
-- More miniatures: Garage, Trainingsbuch, Party
+- More miniatures: Trainingsbuch, Party
 
 ## Ideas for the sea
 
