@@ -3,6 +3,7 @@
 
 // An entry with an empty url is not shown.
 export const links = [
+  { label: { de: 'Projekte', en: 'Projects', pt: 'Projetos' }, url: '#projects' },
   { label: { de: 'Lebenslauf', en: 'CV', pt: 'Currículo' }, url: '' },
   { label: { de: 'LinkedIn', en: 'LinkedIn', pt: 'LinkedIn' }, url: 'https://www.linkedin.com/in/martinulmer/' },
   { label: { de: 'GitHub', en: 'GitHub', pt: 'GitHub' }, url: 'https://github.com/martemagua' },
@@ -31,9 +32,9 @@ export const projects = [
   {
     name: 'HausManager', demo: 'hausmanager',
     text: {
-      de: 'Hauskosten und die Nebenkostenabrechnung. Jede Rechnung wird auf den Tag genau auf die Wohnungen verteilt, nach Fläche, Personen oder Zähler. Steht eine Wohnung leer, trägt der Vermieter ihren Teil. Am Ende kommt eine fertige Abrechnung als PDF heraus.',
-      en: 'The costs of a house and the yearly statement for its tenants. Every bill is split between the flats to the day, by floor area, people or meter. While a flat stands empty, the landlord carries its part. What comes out is a finished statement as a PDF.',
-      pt: 'Os custos de uma casa e o acerto anual com os inquilinos. Cada conta é dividida entre os apartamentos, dia por dia, por área, pessoas ou medidor. Se um apartamento fica vazio, o proprietário paga a parte dele. No fim sai um demonstrativo pronto em PDF.',
+      de: 'Hauskosten und die Nebenkostenabrechnung. Jede Rechnung wird auf den Tag genau auf die Wohnungen verteilt, zum Beispiel nach Fläche oder Personen. Steht eine Wohnung leer, trägt der Vermieter ihren Teil. Am Ende kommt eine fertige Abrechnung als PDF heraus.',
+      en: 'The costs of a house and the yearly statement for its tenants. Every bill is split between the flats to the day, for example by floor area or people. While a flat stands empty, the landlord carries its part. What comes out is a finished statement as a PDF.',
+      pt: 'Os custos de uma casa e o acerto anual com os inquilinos. Cada conta é dividida entre os apartamentos, dia por dia, por exemplo por área ou por pessoas. Se um apartamento fica vazio, o proprietário paga a parte dele. No fim sai um demonstrativo pronto em PDF.',
     },
   },
   {

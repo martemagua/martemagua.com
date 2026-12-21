@@ -32,7 +32,7 @@ test('the English in index.html is the English in i18n.js', () => {
 });
 
 test('links are https or files on this site', () => {
-  for (const { url } of [...links, ...projects]) assert.ok(!url || /^(https:\/\/|\/|mailto:)/.test(url), url);
+  for (const { url } of [...links, ...projects]) assert.ok(!url || /^(https:\/\/|\/|mailto:|#projects$)/.test(url), url);
 });
 
 test('language: own choice, then the browser, then English', () => {
@@ -123,11 +123,13 @@ test('Fernweh demo: distances are right', () => {
 });
 
 test('Friend Map demo: the net settles, inside the picture, with room between people', () => {
-  const nodes = friendmap.start();
-  assert.ok(friendmap.settle(nodes) < .3, 'or the animation never stops');
-  for (const a of nodes) {
-    assert.ok(a.x > 0 && a.x < 520 && a.y > 0 && a.y < 400);
-    for (const b of nodes) if (a.i < b.i) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > 30, `${a.name} and ${b.name}`);
+  for (const size of [friendmap.WIDE, friendmap.NARROW]) {
+    const nodes = friendmap.start(size);
+    assert.ok(friendmap.settle(nodes, size) < .3, 'or the animation never stops');
+    for (const a of nodes) {
+      assert.ok(a.x > 0 && a.x < size[0] && a.y > 0 && a.y < size[1]);
+      for (const b of nodes) if (a.i < b.i) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > 44, `${size}: ${a.name} and ${b.name}`);
+    }
   }
 });
 

@@ -4,7 +4,8 @@
 
 ## Later
 
-- The CV, once it exists: where the PDF goes, and its address in `content.js`
+- A page about Martin with his CV, linked from the card, once he has written
+  what it should say
 - More miniatures: Trainingsbuch, Party
 
 ## Ideas for the sea

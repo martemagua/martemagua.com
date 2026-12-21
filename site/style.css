@@ -30,11 +30,13 @@ ul { list-style: none; }
 a { color: inherit; text-underline-offset: .22em; text-decoration-thickness: 1px; }
 a:hover { text-decoration-thickness: 2px; }
 button { font: inherit; color: inherit; cursor: pointer; }
-:focus-visible { outline: 3px solid var(--sun); outline-offset: 3px; border-radius: 4px; }
+/* A light ring between two dark ones, so it shows on any background. */
+:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; box-shadow: 0 0 0 7px #06131f; border-radius: 4px; }
+.demo input:focus-visible { outline: 3px solid #06131f; outline-offset: -5px; box-shadow: none; }
 
 /* ---------- the first screen: sky above, sea below ---------- */
 .hero {
-  position: relative; height: 100vh; height: 100svh; min-height: 540px; overflow: hidden;
+  position: relative; height: calc(100vh - 92px); height: calc(100svh - 92px); min-height: 540px; overflow: hidden;
   background: linear-gradient(#040817, #0f1c42 76%, #0a2440 76%, var(--water));
 }
 #sea { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; }
@@ -117,7 +119,8 @@ body.under { overflow: hidden; }
 }
 
 /* ---------- the page goes on under the surface ---------- */
-.projects { background: linear-gradient(var(--water), var(--deep)); padding: clamp(40px, 8vh, 88px) var(--gutter) clamp(72px, 14vh, 150px); }
+/* The first screen ends a little early, so the heading shows that it goes on. */
+.projects { background: linear-gradient(var(--water), var(--deep)); padding: 32px var(--gutter) clamp(72px, 14vh, 150px); }
 .projects h2 { font-size: clamp(1.75rem, 4vw, 2.75rem); font-weight: 700; line-height: 1.1; letter-spacing: -.02em; margin-bottom: .6em; }
 .lead { max-width: 38em; font-size: clamp(1.0625rem, 1.7vw, 1.25rem); }
 .projects ul { display: grid; gap: clamp(64px, 11vh, 120px); margin-top: clamp(40px, 7vh, 72px); }
@@ -133,6 +136,8 @@ body.under { overflow: hidden; }
 /* ---------- the miniatures: each in the look of its own app ---------- */
 .demo { border-radius: 16px; padding: 16px; min-height: 420px; font-size: 1rem; line-height: 1.4; }
 .demo button, .demo select { min-height: 44px; }
+.failed { min-height: 388px; display: grid; place-content: center; justify-items: center; gap: 12px; }
+.failed button { border: 2px solid; border-radius: 10px; background: none; padding: 0 16px; font-weight: 600; }
 
 .friendmap { background: #F4F2ED; color: #1E1E1A; }
 .fm { display: grid; align-content: space-between; gap: 6px; }
@@ -148,7 +153,7 @@ body.under { overflow: hidden; }
 .fm-dot:focus-visible circle:nth-child(2), .fm-dot[aria-pressed="true"] circle:nth-child(2) { stroke: #2B5BD0; stroke-width: 4; }
 .fm .dim { opacity: .22; }
 .fm-card { min-height: 2.8em; font-weight: 500; }
-@media (max-width: 500px) { .fm-dot text { font-size: 19px; } }
+@media (max-width: 500px) { .fm-dot text { font-size: 17px; } }
 
 .fernweh { background: #060a17; color: #eef1fb; border: 1px solid rgba(255, 255, 255, .16); }
 .fw { display: grid; gap: 14px 20px; align-items: center; }
@@ -166,7 +171,7 @@ body.under { overflow: hidden; }
 .hm-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .hm-wide { grid-column: 1 / -1; }
 .hm label > span { display: block; font-weight: 600; margin-bottom: 4px; }
-.hm output { font-weight: 400; }
+.hm label em { font-style: normal; font-weight: 400; }
 .hm select { width: 100%; font: inherit; color: inherit; background: #fff; border: 1px solid #9aa3ad; border-radius: 4px; padding: 0 10px; }
 .hm input { width: 100%; height: 44px; margin: 0; accent-color: #1667b7; }
 .hm-bar { display: flex; height: 34px; border-radius: 4px; overflow: hidden; }
@@ -213,6 +218,10 @@ body.under { overflow: hidden; }
 .ga .late em { background: #fcd4d7; color: #97061a; }
 .ga li button { border: 0; border-radius: 8px; background: #c21a28; color: #fff; padding: 0 14px; font-weight: 600; }
 .ga > p { min-height: 1.4em; font-weight: 600; }
+@media (max-width: 500px) {
+  .ga li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; padding: 8px 0; justify-items: end; }
+  .ga li > div { grid-row: 1 / span 2; justify-self: start; }
+}
 
 main:has(#projects[hidden]) + footer { background: linear-gradient(var(--water), var(--deep)); padding-top: 48px; }
 footer { background: var(--deep); padding: 0 var(--gutter) calc(env(safe-area-inset-bottom, 0px) + 32px); display: flex; flex-wrap: wrap; gap: 4px 28px; align-items: center; }
@@ -224,12 +233,13 @@ footer a { display: inline-block; padding: 10px 0; }
 /* ---------- Impressum and Datenschutz ---------- */
 .legal { background: #f4faf7; color: #06131f; color-scheme: light; }
 .legal main { max-width: 44rem; margin: 0 auto; padding: 24px var(--gutter) 80px; }
+.legal .top { display: flex; justify-content: space-between; gap: 20px; }
+.legal a { display: inline-block; padding: 4px 0; }
 .legal h1 { font-size: clamp(2rem, 6vw, 3rem); line-height: 1.1; letter-spacing: -.02em; margin: 40px 0 24px; }
 .legal h2 { font-size: 1.3125rem; line-height: 1.3; margin: 36px 0 8px; }
 .legal p + p { margin-top: .8em; }
 .legal address { font-style: normal; }
-.legal [lang=en] { border-top: 1px solid #9fb0b8; margin-top: 56px; padding-top: 8px; }
-.legal :focus-visible { outline-color: #0b5c86; }
+.legal section[lang=en] { border-top: 1px solid #9fb0b8; margin-top: 56px; padding-top: 8px; }
 
 /* ---------- 404 ---------- */
 .lost { min-height: 100vh; display: grid; align-content: center; gap: 12px; padding: 40px var(--gutter); background: linear-gradient(#0a2440, var(--deep)); }

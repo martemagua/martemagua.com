@@ -188,8 +188,12 @@ for (const [name, size] of [['phone', PHONE], ['desktop', DESK]])
     await ev.locator('input').fill('365');
     assert.match(await ev.innerText(), /Finished in 52:10[\s\S]*Been to 5 of 5/);
 
+    assert.equal(await hm.getByRole('slider', { name: /Brandt family moves out/ }).count(), 1);
+
     const ga = await demo(page, 'garage');
     assert.equal(await ga.locator('button:visible').count(), 1); // the oil service is due soon
+    await ga.locator('input').fill('75000');
+    assert.match(await ga.innerText(), /3 services are overdue/);
     await ga.locator('input').fill('62000');
     await ga.getByRole('button', { name: 'Oil service' }).click();
     assert.match(await ga.innerText(), /Oil service\s+15,000 km to go[\s\S]*for 1,000 km[\s\S]*1 service booked, €240/);
@@ -201,6 +205,27 @@ for (const [name, size] of [['phone', PHONE], ['desktop', DESK]])
     await page.click('#langs [lang=pt]');
     assert.match(await (await demo(page, 'hausmanager')).innerText(), /Aquecimento/);
   });
+
+test('a miniature that did not load can be tried again', async () => {
+  const context = await browser.newContext({ ...PHONE, locale: 'en-GB' }), page = await context.newPage();
+  let block = true;
+  await page.route('**/demos/events.js*', r => (block ? r.abort() : r.continue()));
+  await page.goto(BASE);
+  const box = page.locator('[data-demo=events]');
+  await box.scrollIntoViewIfNeeded();
+  await box.getByText('This did not load.').waitFor();
+  block = false;
+  await box.getByRole('button', { name: 'Try again' }).click();
+  await box.getByText('Hamlet').waitFor();
+  await context.close();
+});
+
+visit('the first screen shows that there is more, and leads to it', DESK, async page => {
+  const title = await page.locator('#projects-title').boundingBox();
+  assert.ok(title.y + title.height <= 800);
+  await page.getByRole('link', { name: 'Projects' }).click();
+  await page.waitForFunction(() => document.getElementById('projects').getBoundingClientRect().top < 5);
+});
 
 for (const path of ['/impressum', '/datenschutz'])
   test(`${path} fits a phone and leads back`, async () => {
