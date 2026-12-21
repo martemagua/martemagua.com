@@ -2,7 +2,7 @@
 
 ## To go live
 
-- [ ] `info@martemagua.com` receives mail (the Impressum names it)
+- [x] `info@martemagua.com` receives mail (the Impressum names it)
 - [ ] The address file for the Impressum is on the server
 - [ ] A look on a real phone
 - [ ] First deployment (steps are in the private server repository)
