@@ -5,7 +5,7 @@
 // is pushed down: on the landing page only the surface shows at the bottom,
 // when diving the camera follows down to the sea bed. World y + cam = screen y.
 import { KEYS, WORDS } from './words.js';
-import { palette, skyAt, daylight, moonPhase, mix, rgba, LIGHT, GLOW } from './sky.js';
+import { palette, daylight, moonPhase, mix, rgba, LIGHT, GLOW } from './sky.js';
 import { sound } from './sound.js';
 import { createCreatures } from './creatures.js';
 
@@ -28,6 +28,7 @@ export function createSea(cv, { calm = false, clock = () => new Date(), onFrame 
   let W = 0, H = 0, N = 0, hs, vs, lD, rD, SY;
   let waterY = 0, T = 0, depth = 0, target = 0, cam = 0;
   let bed = 0, dock = 0;         // where the sand is, and how much the word field covers
+  let textEnd = 0;               // down to where the game's text reaches; the moon stays below
   let shift = 0;                 // hours the sky is away from the visitor's clock (sol, lua)
   let crest = -300;              // onda: the big wave travels from left to right
   let slope = 0, slosh = 0, leaning = 0, rocking = false; // the tilted phone
@@ -460,7 +461,7 @@ export function createSea(cv, { calm = false, clock = () => new Date(), onFrame 
   }
   const leave = () => { P.in = P.down = false; };
   cv.addEventListener('pointermove', move);
-  cv.addEventListener('pointerdown', press);
+  cv.addEventListener('pointerdown', e => { press(e); settle(30); });
   cv.addEventListener('pointerup', e => { P.down = false; if (e.pointerType !== 'mouse') leave(); });
   cv.addEventListener('pointercancel', leave);
   cv.addEventListener('pointerleave', leave);
@@ -535,11 +536,12 @@ export function createSea(cv, { calm = false, clock = () => new Date(), onFrame 
     /* moon, with today's real phase */
     const mp = h >= 19.5 ? (h - 19.5) / 11 : h < 6.5 ? (h + 4.5) / 11 : -1;
     if (mp >= 0) {
-      const mx = W * (.12 + .76 * mp), my = horizon - Math.sin(mp * Math.PI) * horizon * .66 + 14, ph = moonPhase(), r = 16;
-      cx.fillStyle = '#e9eef5'; cx.beginPath(); cx.arc(mx, my, r, 0, TAU); cx.fill();
-      const off = 2 * r * (ph < .5 ? ph * 2 : (1 - ph) * 2);
-      cx.fillStyle = rgba(skyAt({ skyTop: skyT, skyLow: skyB }, clamp((my + cam) / (horizon + cam), 0, 1)));
-      cx.beginPath(); cx.arc(ph < .5 ? mx - off : mx + off, my, r + .5, 0, TAU); cx.fill();
+      const mx = W * (.12 + .76 * mp), high = horizon - Math.sin(mp * Math.PI) * horizon * .66 + 14, my = lerp(high, Math.max(high, textEnd + 24), depth), ph = moonPhase(), r = 16;
+      // The lit half, and the edge of the shadow as half an ellipse.
+      const edge = Math.cos(ph * TAU);
+      cx.save(); cx.translate(mx, my); if (ph > .5) cx.scale(-1, 1);
+      cx.fillStyle = '#e9eef5'; cx.beginPath(); cx.arc(0, 0, r, -Math.PI / 2, Math.PI / 2);
+      cx.ellipse(0, 0, Math.abs(edge) * r, r, 0, Math.PI / 2, -Math.PI / 2, edge > 0); cx.fill(); cx.restore();
       if (day < .2) lightX = mx;
     }
 
@@ -631,7 +633,19 @@ export function createSea(cv, { calm = false, clock = () => new Date(), onFrame 
     bed = lerp(H * BED, clamp(H - dock - 24, H * .55, H * BED), e);
   }
   let visible = true, last = 0, acc = 0, raf = 0;
-  const still = () => calm && depth === 0 && target === 0; // reduced motion: the landing page is a picture
+  // Reduced motion: the sea is a picture, on the card and in the game, until the visitor lets it move.
+  let moving = false, settling = 0;
+  const still = () => calm && !moving;
+  // What a change leads to, without showing the way there.
+  function settle(steps) {
+    if (!still()) return;
+    cancelAnimationFrame(settling);
+    settling = requestAnimationFrame(() => {
+      const heard = sound.on; sound.on = false;
+      for (let i = 0; i < steps; i++) step();
+      sound.on = heard; render();
+    });
+  }
   function frame(now) {
     acc += Math.min(100, now - last); last = now;
     let n = 0;
@@ -664,15 +678,17 @@ export function createSea(cv, { calm = false, clock = () => new Date(), onFrame 
       if (on && k === 'bolha') for (const v of vents) for (let i = 0; i < 5; i++) addBubble(v + rand(-10, 10), bedY(v) - rand(4, 40), rand(2, 7));
       if (k === 'agua') disturb(W / 2, on ? -10 : 10);
       sound.pluck((KEYS.indexOf(k) + 1) / (KEYS.length + 1));
+      settle(300);
     },
-    sendBottle,
+    sendBottle(word) { sendBottle(word); settle(300); },
     listen(fn) { tell = fn; },                    // things that happen by themselves
-    keepClear(px) { dock = px; placeCamera(); },  // the height the word field covers
+    keepClear(top, bottom) { textEnd = top; dock = bottom; placeCamera(); if (still()) render(); }, // what text and word field cover
+    move(on) { moving = on; last = performance.now(); schedule(); render(); }, // only asked with reduced motion
     tilt(angle) { rocking = false; leaning = angle; },
     rock(on) { rocking = on; leaning = 0; },      // without a sensor the sea rocks by itself
     dive(down) {
       target = down ? 1 : 0;
-      if (calm) { depth = target; placeCamera(); render(); }
+      if (calm) { depth = target; placeCamera(); settle(200); render(); }
       last = performance.now(); schedule();
     },
     // Where something floating at the fraction f of the width sits on screen.

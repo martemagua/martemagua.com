@@ -39,7 +39,7 @@ export function createGame(sea, mark, calm) {
         b.setAttribute('aria-pressed', has(k));
         b.onclick = () => toggle(k, !has(k));
       } else {
-        b.textContent = '?'; b.setAttribute('aria-label', 'me surpreenda');
+        b.textContent = 'surpresa'; b.className = 'surprise';
         b.onclick = surprise;
       }
       return b;
@@ -64,18 +64,22 @@ export function createGame(sea, mark, calm) {
 
   function submit(raw) {
     const word = clean(raw);
-    if (!word) return;
+    if (!word) {
+      if (raw.trim()) $('note').textContent = 'o mar só entende letras.';
+      return false; // the text stays, to be corrected
+    }
     const k = findWord(word);
     if (!k) {
       sea.sendBottle(word);
       mark.show('tem', word);
       $('note').textContent = `“${word}” foi embora numa garrafa.`;
-      return;
+      return true;
     }
     const isNew = !found.has(k);
     found.add(k); save();
     toggle(k, true);
-    if (isNew) { chips(); $('note').textContent = `você achou ${WORDS[k].name}! ${remark(k, has)}`.trim(); }
+    if (isNew) { chips(); $('note').textContent = `você achou ${WORDS[k].name}! ${found.size === KEYS.length ? 'e com isso, tudo o que o mar tem. por enquanto.' : remark(k, has)}`.trim(); }
+    return true;
   }
 
   function surprise() {
@@ -86,7 +90,7 @@ export function createGame(sea, mark, calm) {
   }
 
   const input = $('word');
-  $('dock').addEventListener('submit', e => { e.preventDefault(); submit(input.value); input.value = ''; });
+  $('dock').addEventListener('submit', e => { e.preventDefault(); if (submit(input.value) !== false) input.value = ''; });
   $('sound').addEventListener('click', e => {
     if (sound.on) sound.stop(); else sound.start();
     e.currentTarget.setAttribute('aria-pressed', sound.on);
@@ -95,6 +99,11 @@ export function createGame(sea, mark, calm) {
   // Tilting the phone tilts the sea. Without a sensor, or without permission, it rocks by itself.
   const tilt = createTilt(angle => sea.tilt(angle)), swing = $('tilt');
   swing.hidden = calm;
+  // With reduced motion the sea stands still, and this button lets it move.
+  const motion = $('motion');
+  motion.hidden = !calm;
+  const setMotion = on => { motion.setAttribute('aria-pressed', on); sea.move(on); };
+  motion.addEventListener('click', () => setMotion(motion.getAttribute('aria-pressed') !== 'true'));
   const swinging = () => swing.getAttribute('aria-pressed') === 'true';
   async function setSwing(on) {
     swing.setAttribute('aria-pressed', on);
@@ -122,8 +131,9 @@ export function createGame(sea, mark, calm) {
   setInterval(nextExample, 3500);
 
   const dock = $('dock');
-  const measure = () => { if (dock.offsetHeight) sea.keepClear(dock.offsetHeight + 12); };
-  new ResizeObserver(measure).observe(dock);
+  const measure = () => { if (dock.offsetHeight) sea.keepClear($('said').getBoundingClientRect().bottom, dock.offsetHeight + 12); };
+  const sizes = new ResizeObserver(measure);
+  sizes.observe(dock); sizes.observe($('said'));
 
   return {
     enter() {
@@ -134,6 +144,7 @@ export function createGame(sea, mark, calm) {
       if (!has('agua')) put('agua', true);
       for (const k of KEYS) if (WORDS[k].deep && has(k)) put(k, false);
       if (swinging()) setSwing(false);
+      if (calm) setMotion(false);
       if (sound.on) $('sound').click();
       input.value = ''; mark.show('tem', 'agua');
     },

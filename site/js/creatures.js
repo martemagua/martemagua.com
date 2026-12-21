@@ -67,6 +67,7 @@ export function createCreatures(cx, sea) {
     o.vx += dx / d * turn; o.vy += dy / d * turn;
     if (o.y < top + pad) o.vy += (top + pad - o.y) * .004 + turn;
     if (o.y > bed - pad) o.vy -= (o.y - bed + pad) * .004 + turn;
+    o.vx += clamp((20 - o.x) * .004, 0, .3) - clamp((o.x - sea.W + 20) * .004, 0, .3); // nobody is chased out of the picture
     const v = Math.hypot(o.vx, o.vy); if (v > max) { o.vx += (o.vx * max / v - o.vx) * .1; o.vy += (o.vy * max / v - o.vy) * .1; }
     o.x += o.vx; o.y = Math.min(o.y + o.vy, bed - 4);
     face(o);
@@ -286,7 +287,9 @@ export function createCreatures(cx, sea) {
         if (shy > 0) shy--; if (bite > 0) bite--;
         // It hunts, but it never catches anything.
         if (prey && far(o, prey) < 46 * size() && bite <= 0) { bite = 40; o.vx *= .4; push(prey, o.x, o.y, 3); sound.bloop(.05, .6); }
-        swim(o, { max: shy > 0 ? 2.6 : bite ? .7 : 1.45, turn: .035, goal: prey, pad: 40, from: .15, to: .8 });
+        // Chased, it makes for the other side.
+        const away = shy > 0 && dolphin ? { x: sea.W * (dolphin.x < sea.W / 2 ? .9 : .1), y: depthAt(.6) } : null;
+        swim(o, { max: shy > 0 ? 2.6 : bite ? .7 : 1.45, turn: shy > 0 ? .07 : .035, goal: away ?? prey, pad: 40, from: .15, to: .8 });
         sea.scare(o.x + o.dir * 30, o.y, 150 * Math.max(.75, size()), .55);
         Object.assign(stats, { x: o.x, y: o.y }); spot.tubarao = stats;
       },
@@ -318,7 +321,7 @@ export function createCreatures(cx, sea) {
             return;
           }
           const shark = there('tubarao'), boat = sea.on('barco') && sea.boat.x > 0 && sea.boat.x < sea.W ? sea.boat : null;
-          const goal = far(o, shark) < 420 ? shark : boat ? { x: boat.x + (i ? 80 : 130), y: boat.y + 40 } : null;
+          const goal = far(o, shark) < 420 && far(o, shark) > 120 ? shark : boat ? { x: boat.x + (i ? 80 : 130), y: boat.y + 40 } : null;
           swim(o, { max: goal === shark && shark ? 2.7 : 2, turn: .05, goal, pad: 18, to: .5 });
           if (--o.wait < 0 && !o.stuck && Math.abs(o.vx) > .5) { if (o.y < sea.surfaceY(o.x) + 60) jump(o); else o.vy -= .16; }
         });

@@ -121,6 +121,21 @@ visit('words: known, unknown, switched off, remembered', PHONE, async page => {
   assert.equal(await page.locator('[data-word]').count(), 5);
 });
 
+visit('what is not a word gets an answer and stays in the field', PHONE, async page => {
+  await dive(page);
+  await say(page, '123');
+  assert.match(await text(page, '#note'), /só entende letras/);
+  assert.equal(await page.inputValue('#word'), '123');
+});
+
+visit('large text: the field stays wide enough to type in', PHONE, async page => {
+  await dive(page);
+  for (const percent of [130, 200]) {
+    await page.evaluate(p => { document.documentElement.style.fontSize = `${p}%`; }, percent);
+    assert.ok((await page.locator('#word').boundingBox()).width >= 140, `${percent} %`);
+  }
+});
+
 visit('typed markup stays text', DESK, async page => {
   await dive(page);
   await say(page, '<img src=x>');
@@ -131,6 +146,7 @@ visit('the surprise button finds every word', DESK, async page => {
   await dive(page);
   for (const k of KEYS) if (!WORDS[k].start) await page.locator('#chips button').first().click();
   assert.equal(await page.locator('[data-word]').count(), KEYS.length);
+  assert.match(await text(page, '#note'), /tudo o que o mar tem/);
   await page.waitForTimeout(1500); // and all of them together raise no error
   for (const x of [100, 500, 900, 1200]) for (const y of [280, 320, 400, 480, 560]) await page.mouse.click(x, y);
   await page.click('[data-word=agua]');
@@ -214,6 +230,14 @@ visit('reduced motion: the landing page stands still, the game works', { ...PHON
   await dive(page); await say(page, 'sal');
   assert.match(await text(page, '#sentence'), /sal/);
   assert.equal(await page.locator('#tilt').isVisible(), false);
+  await page.waitForTimeout(600);
+  const b = await picture(page); await page.waitForTimeout(400);
+  assert.equal(b, await picture(page), 'the game stands still too');
+  await say(page, 'barco'); await page.waitForTimeout(600);
+  assert.notEqual(b, await picture(page), 'but shows what was added');
+  await page.click('#motion');
+  const c = await picture(page); await page.waitForTimeout(400);
+  assert.notEqual(c, await picture(page), 'and moves when asked to');
 });
 
 visit('touching the water still lets the page scroll', PHONE, async page => {

@@ -81,6 +81,21 @@ test('every word that is not part of sea.js itself has a creature', () => {
   }
 });
 
+test('the dolphin chases the shark, but not out of the picture', () => {
+  for (const W of [390, 1280]) {
+    const nothing = () => {}, on = k => ['tubarao', 'golfinho'].includes(k);
+    const c = createCreatures({}, { W, H: 800, T: 0, depth: 1, wind: 0, lean: 0, food: [], fish: [], boat: {}, P: {}, surfaceY: () => 300, bedY: () => 660, on, scare: nothing, lure: nothing, disturb: nothing, splash: nothing });
+    const all = [...c.tubarao.things, ...c.golfinho.things];
+    c.tubarao.enter(); c.golfinho.enter();
+    let away = 0;
+    for (let i = 0; i < 6000; i++) {
+      c.tubarao.update(); c.golfinho.update();
+      if (i > 300) for (const o of all) if (o.x < -40 || o.x > W + 40) away++;
+    }
+    assert.ok(away < 6000 * 3 * .03, `${W} px: away in ${away} of ${5700 * 3} looks`);
+  }
+});
+
 test('tilt: the lower side of the screen, however the phone is held', () => {
   const close = (a, b) => assert.ok(Math.abs(a - b) < .001, `${a} is not ${b}`), third = Math.PI / 6;
   close(lean(90, 0), 0);               // upright
