@@ -7,6 +7,8 @@ Every other pushed branch gets a test address of its own.
 
 ## Set it up once
 
+Done on 21 December 2026; kept for the case that it has to be done again.
+
 1. **Merge** the pull request with `wrangler.jsonc` into `main`.
 2. **Connect:** Cloudflare dashboard → *Workers & Pages* → *Create
    application* → connect GitHub. Allow access to `martemagua.com` only, and
@@ -29,7 +31,11 @@ Every other pushed branch gets a test address of its own.
 7. **`www`:** domain `martemagua.com` → *Rules* → *Redirect Rules* → template
    "Redirect from WWW to root", and let Cloudflare create the DNS record for
    `www` if it offers to.
-8. **Leave Web Analytics off** for the domain. The page promises "no tracking".
+8. **Web Analytics:** it is on for the whole domain and adds a script to every
+   page. Ours refuse it with the header `no-transform` in `site/_headers`, and
+   the Content-Security-Policy would block it. A new page needs that header
+   too. It is only added on `martemagua.com`, not at test addresses, so look
+   there.
 
 Then check from outside:
 

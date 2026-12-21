@@ -1,10 +1,6 @@
 # Roadmap
 
-## To go live
-
-- [x] `info@martemagua.com` receives mail (the Impressum names it)
-- [ ] A look on a real phone
-- [ ] Publish it: [deployment.md](deployment.md)
+**Live since 21 December 2026.**
 
 ## Later
 
