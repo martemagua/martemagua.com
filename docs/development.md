@@ -32,8 +32,9 @@ Open [`site/js/content.js`](../site/js/content.js).
    so the visitor gets a hint.
 
 How calm the game is, is set in few places: `PACE` in `sea.js` (how fast time
-passes), `limit()` in `game.js` (how many things fit before the oldest takes a
-break), and `STUCK` (when an idea is offered to someone who types nothing). A
+passes), `limit()` in `game.js` (how much fits before the oldest takes a break; `room`
+in `words.js` says how much each thing takes), `arrange()` in `sea.js` (how many
+swimmers stay in front before the others drift back), and `STUCK` (when an idea is offered to someone who types nothing). A
 first visit starts with only water and one word in the field.
 
 Creatures do not call each other. One that frightens fish says `sea.scare(…)`,

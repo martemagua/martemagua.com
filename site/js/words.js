@@ -8,12 +8,13 @@
 //   card: always in the sea on the card, but to be found in the game
 //   deep: only while the visitor is in the sea, never on the card
 //   not: words that go when this one comes
+//   room: how much of the sea it fills. 1 if not said, 0 for weather and light
 export const WORDS = {
-  agua: { start: true,
+  agua: { room: 0, start: true,
     pt: ['água', ''],
     de: ['Wasser', ''],
     en: ['water', ''] },
-  alga: { card: true,
+  alga: { room: 0.5, card: true,
     pt: ['alga', ''],
     de: ['Algen', '', 'Alge', 'Seetang', 'Tang'],
     en: ['seaweed', '', 'kelp', 'algae'] },
@@ -21,15 +22,15 @@ export const WORDS = {
     pt: ['peixe', '', 'sardinha', 'cardume'],
     de: ['Fische', '', 'Fisch', 'Sardine', 'Sardinen', 'Fischschwarm'],
     en: ['fish', '', 'fishes', 'sardine'] },
-  bolha: { card: true,
+  bolha: { room: 0, card: true,
     pt: ['bolha', ''],
     de: ['Blasen', '', 'Blase', 'Luftblase', 'Luftblasen'],
     en: ['bubbles', '', 'bubble'] },
-  luz: { deep: true, not: ['sol'],
+  luz: { room: 0, deep: true, not: ['sol'],
     pt: ['luz', 'apagou tudo. passe o dedo no escuro.', 'luzes', 'plâncton'],
     de: ['Licht', 'alles dunkel. fahr mal mit dem Finger durchs Wasser.', 'Lichter', 'Meeresleuchten'],
     en: ['light', 'everything went dark. run your finger through the water.', 'plankton', 'glow'] },
-  sal: {
+  sal: { room: 0,
     pt: ['sal', 'agora sim, água salgada.', 'sais'],
     de: ['Salz', 'jetzt schmeckt es nach Meer.'],
     en: ['salt', 'now it tastes like the sea.'] },
@@ -42,11 +43,11 @@ export const WORDS = {
     pt: ['polvo', 'mora no fundo. não o assuste.', 'polvinho', 'lula'],
     de: ['eine Krake', 'wohnt ganz unten. nicht erschrecken!', 'Kraken', 'Oktopus', 'Tintenfisch', 'Tintenfische'],
     en: ['an octopus', 'it lives at the bottom. don’t startle it.', 'octopuses', 'octopi', 'squid'] },
-  concha: {
+  concha: { room: 0.5,
     pt: ['concha', 'ela abre quando quer. ou quando você toca.', 'ostra', 'vieira', 'mexilhão', 'mexilhões', 'pérola'],
     de: ['eine Muschel', 'sie geht auf, wann sie will. oder wenn du sie berührst.', 'Muscheln', 'Auster', 'Austern', 'Perle', 'Perlen'],
     en: ['a shell', 'it opens when it feels like it. or when you touch it.', 'seashell', 'oyster', 'clam', 'mussel', 'pearl'] },
-  estrela: {
+  estrela: { room: 0.5,
     pt: ['estrela', 'toque nela para ver uma pirueta.', 'estrela-do-mar', 'estrela do mar', 'estrelas-do-mar', 'estrelas do mar'],
     de: ['einen Seestern', 'berühr ihn, dann schlägt er ein Rad.', 'Seesterne', 'Stern', 'Sterne'],
     en: ['a starfish', 'touch it to see a somersault.', 'sea star', 'star'] },
@@ -54,7 +55,7 @@ export const WORDS = {
     pt: ['caranguejo', 'ele anda de lado e come o que cai.', 'siri'],
     de: ['eine Krabbe', 'sie läuft seitwärts und frisst, was herunterfällt.', 'Krabben', 'Krebs', 'Krebse'],
     en: ['a crab', 'it walks sideways and eats whatever falls.'] },
-  coral: {
+  coral: { room: 0.5,
     pt: ['coral', 'um bom lugar para se esconder.', 'corais', 'recife'],
     de: ['Korallen', 'ein gutes Versteck.', 'Koralle', 'Riff', 'Riffe', 'Korallenriff'],
     en: ['coral', 'a good place to hide.', 'reef', 'coral reef'] },
@@ -62,7 +63,7 @@ export const WORDS = {
     pt: ['tesouro', 'está trancado? toque para ver.', 'baú', 'ouro', 'moeda'],
     de: ['einen Schatz', 'verschlossen? berühr ihn mal.', 'Schätze', 'Schatztruhe', 'Truhe', 'Gold', 'Münze', 'Münzen'],
     en: ['a treasure', 'is it locked? touch it and see.', 'treasure chest', 'chest', 'coin'] },
-  ancora: {
+  ancora: { room: 0.5,
     pt: ['âncora', 'pesada. foi direto para o fundo.'],
     de: ['einen Anker', 'schwer. ist sofort auf den Grund gesunken.'],
     en: ['an anchor', 'heavy. it went straight to the bottom.'] },
@@ -74,7 +75,7 @@ export const WORDS = {
     pt: ['golfinho', 'ele adora pular.', 'boto', 'delfim'],
     de: ['Delfine', 'sie springen für ihr Leben gern.', 'Delfin', 'Delphin', 'Delphine'],
     en: ['dolphins', 'they love to jump.', 'dolphin'] },
-  baleia: {
+  baleia: { room: 2,
     pt: ['baleia', 'toque nela e saia de perto.', 'jubarte', 'cachalote'],
     de: ['einen Wal', 'berühr ihn und geh in Deckung.', 'Wale', 'Walfisch', 'Blauwal', 'Pottwal'],
     en: ['a whale', 'touch it and stand back.', 'humpback', 'blue whale'] },
@@ -106,7 +107,7 @@ export const WORDS = {
     pt: ['mergulhador', 'ele procura alguma coisa.', 'mergulhadora', 'mergulhadores'],
     de: ['einen Taucher', 'er sucht etwas.', 'Taucherin'],
     en: ['a diver', 'clearly looking for something.', 'scuba diver'] },
-  submarino: {
+  submarino: { room: 2,
     pt: ['submarino', 'todos a bordo.'],
     de: ['ein U-Boot', 'alle Mann an Bord.', 'U-Boote', 'Uboot', 'Uboote', 'Unterseeboot'],
     en: ['a submarine', 'all aboard.', 'sub'] },
@@ -114,7 +115,7 @@ export const WORDS = {
     pt: ['gaivota', 'de olho nos peixes.', 'pássaro', 'ave'],
     de: ['Möwen', 'sie haben die Fische im Blick.', 'Möwe', 'Vogel', 'Vögel'],
     en: ['seagulls', 'they have an eye on the fish.', 'seagull', 'gull', 'bird'] },
-  pato: {
+  pato: { room: 0.5,
     pt: ['pato', 'quá.', 'patinho', 'pato de borracha'],
     de: ['eine Ente', 'quak.', 'Enten', 'Quietscheente', 'Badeente', 'Gummiente'],
     en: ['a duck', 'quack.', 'rubber duck', 'duckling'] },
@@ -127,27 +128,27 @@ export const WORDS = {
     pt: ['lixo', 'que pena. toque nele para limpar o mar.', 'plástico'],
     de: ['Müll', 'wie schade. berühr ihn, um das Meer zu putzen.', 'Abfall', 'Plastik'],
     en: ['rubbish', 'what a shame. touch it to clean the sea.', 'trash', 'garbage', 'litter', 'plastic'] },
-  onda: { deep: true,
+  onda: { room: 0, deep: true,
     pt: ['onda', 'segura!'],
     de: ['eine Welle', 'festhalten!', 'Wellen'],
     en: ['a big wave', 'hold on!', 'wave'] },
-  vento: { deep: true,
+  vento: { room: 0, deep: true,
     pt: ['vento', 'ele empurra tudo o que boia.', 'ventania', 'brisa'],
     de: ['Wind', 'er schiebt alles an, was schwimmt.', 'Brise'],
     en: ['wind', 'it pushes everything that floats.', 'breeze'] },
-  chuva: { deep: true,
+  chuva: { room: 0, deep: true,
     pt: ['chuva', 'o mar já estava molhado mesmo.', 'tempestade'],
     de: ['Regen', 'nass war das Meer ja schon.', 'Sturm', 'Gewitter'],
     en: ['rain', 'the sea was wet anyway.', 'storm'] },
-  sol: { deep: true, not: ['lua', 'luz'],
+  sol: { room: 0, deep: true, not: ['lua', 'luz'],
     pt: ['sol', 'agora é de tarde.', 'sóis', 'dia'],
     de: ['Sonne', 'jetzt ist Nachmittag.', 'Tag'],
     en: ['sunshine', 'now it is afternoon.', 'sun', 'day'] },
-  lua: { deep: true, not: ['sol'],
+  lua: { room: 0, deep: true, not: ['sol'],
     pt: ['lua', 'agora é noite.', 'noite', 'luar'],
     de: ['Mondschein', 'jetzt ist Nacht.', 'Mond', 'Nacht'],
     en: ['moonlight', 'now it is night.', 'moon', 'night'] },
-  musica: { deep: true,
+  musica: { room: 0, deep: true,
     pt: ['música', 'todo mundo dançando. com som é melhor.', 'festa', 'samba', 'dança'],
     de: ['Musik', 'alle tanzen. mit Ton ist es noch schöner.', 'Party', 'Tanz', 'Fest'],
     en: ['music', 'everybody is dancing. it is better with sound.', 'dance', 'dancing'] },
@@ -204,3 +205,5 @@ export function findWord(raw) {
   const w = plain(clean(raw));
   return DICTIONARY.get(w) ?? (w.endsWith('s') ? DICTIONARY.get(w.slice(0, -1)) : null) ?? null;
 }
+
+export const roomOf = k => WORDS[k].room ?? 1;

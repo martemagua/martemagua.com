@@ -5,7 +5,7 @@ import { impressum } from '../build.js';
 import { links, projects } from '../site/js/content.js';
 import { LANGS, texts, pickLanguage } from '../site/js/i18n.js';
 import { KEYS, WORDS, PAIRS, MAX_LENGTH, clean, findWord, nameOf, spellings, remark, plain } from '../site/js/words.js';
-import { seaTexts, list, greeting } from '../site/js/seatexts.js';
+import { seaTexts, list, shortList, greeting } from '../site/js/seatexts.js';
 import { createCreatures } from '../site/js/creatures.js';
 import { lean } from '../site/js/tilt.js';
 import { palette, skyAt, contrast, moonPhase, GLOW, TEXT_REACH } from '../site/js/sky.js';
@@ -99,6 +99,21 @@ test('the dolphin chases the shark, but not out of the picture', () => {
   }
 });
 
+test('what stays on the sand finds a free place, a new one each time', () => {
+  const W = 390, c = createCreatures({}, { W, H: 800, T: 0, on: () => true, surfaceY: () => 300, bedY: () => 660 });
+  const seen = new Set();
+  let close = 0;
+  for (let i = 0; i < 200; i++) {
+    for (const k of ['concha', 'tesouro', 'coral', 'estrela']) c[k].enter();
+    const xs = ['concha', 'tesouro', 'coral', 'estrela'].flatMap(k => c[k].things.map(o => o.x)).sort((a, b) => a - b);
+    assert.ok(xs[0] > 0 && xs.at(-1) < W);
+    seen.add(Math.round(c.concha.things[0].x / 20));
+    if (xs.some((x, j) => j && x - xs[j - 1] < 15)) close++;
+  }
+  assert.ok(seen.size > 6, 'not always the same place');
+  assert.ok(close < 60, `too close in ${close} of 200`);
+});
+
 test('nobody freezes halfway through a turn', () => {
   const nothing = () => {};
   const c = createCreatures({}, { W: 800, H: 800, T: 0, depth: 1, wind: 0, lean: 0, food: [], fish: [], boat: {}, P: {}, surfaceY: () => 300, bedY: () => 660, on: () => false, scare: nothing, lure: nothing, disturb: nothing, splash: nothing });
@@ -136,6 +151,8 @@ test('the game has every text in all three languages', () => {
 test('lists and greetings', () => {
   const { pt, de } = seaTexts;
   assert.equal(list(['a', 'b', 'c'], de), 'a, b und c');
+  assert.equal(shortList(['a', 'b', 'c', 'd', 'e'], de), 'a, b, c, d und e');
+  assert.equal(shortList(['a', 'b', 'c', 'd', 'e', 'f'], de), 'f, e, d und 3 weitere Dinge');
   assert.equal(list(['água'], pt), 'água');
   assert.equal(list(['água', 'alga', 'peixe'], pt), 'água, alga e peixe');
   assert.deepEqual([3, 9, 15, 21].map(h => greeting(h, pt)), ['boa noite', 'bom dia', 'boa tarde', 'boa noite']);

@@ -231,15 +231,20 @@ visit('the first visit: only water, one tap brings the fish, then one learns the
   assert.equal(await page.inputValue('#word'), '');
 });
 
-visit('a full sea: the oldest thing takes a break', PHONE_PT, async page => {
+visit('a full sea: the oldest thing takes a break, weather takes no room', PHONE_PT, async page => {
   await dive(page);
-  for (const w of ['polvo', 'pato', 'raia', 'coral', 'barco']) await say(page, w);
-  assert.equal(await page.locator('[data-word][aria-pressed=true]').count(), 6);
-  await say(page, 'baleia');
+  const on = () => page.locator('[data-word][aria-pressed=true]').count();
+  for (const w of ['polvo', 'raia', 'tubarão', 'golfinho', 'barco', 'sereia', 'caranguejo', 'mergulhador', 'tartaruga', 'gaivota']) await say(page, w); // 10 of 10
+  assert.equal(await on(), 1 + 10);
+  assert.equal(await text(page, '#sentence'), 'o mar tem gaivota, tartaruga, mergulhador e mais 8 coisas');
+  await say(page, 'chuva'); await say(page, 'lua');
+  assert.equal(await on(), 1 + 12, 'weather comes on top');
+  await say(page, 'baleia'); // as big as two
   assert.match(await text(page, '#note'), /você achou baleia! o mar está cheio: pausa para “polvo”/);
   assert.equal(await page.getAttribute('[data-word=polvo]', 'aria-pressed'), 'false');
-  assert.equal(await page.locator('[data-word][aria-pressed=true]').count(), 6);
-  assert.doesNotMatch(await text(page, '#sentence'), /polvo/);
+  assert.equal(await page.getAttribute('[data-word=raia]', 'aria-pressed'), 'false');
+  assert.equal(await page.getAttribute('[data-word=chuva]', 'aria-pressed'), 'true');
+  assert.equal(await on(), 1 + 11);
 });
 
 visit('the keyboard leaves room: only the field stays while typing on a phone', PHONE_PT, async page => {

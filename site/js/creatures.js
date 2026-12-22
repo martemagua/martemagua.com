@@ -5,6 +5,7 @@
 //   update() one step, 60 a second
 //   draw()   everything faces right; at() turns it round
 //   touch(x, y)  the visitor touched the sea there; true if it was meant for this
+//   swims    may drift back when the sea gets full (sea.back: 0 near, 1 far)
 //   things   the parts that have a place (x, y), so a resized window can move them
 //
 // They do not know each other's insides. They meet through `sea`: scare() and
@@ -43,7 +44,7 @@ export function createCreatures(cx, sea) {
     cx.globalCompositeOperation = 'lighter'; cx.fillStyle = g; cx.fillRect(x - r, y - r, 2 * r, 2 * r); cx.globalCompositeOperation = 'source-over';
   };
   const eye = (x, y, r = 2) => { E('#fff', x, y, r * 1.5); E('#0b1620', x + r * .4, y, r * .85); };
-  function at(o, draw, s = size()) {
+  function at(o, draw, s = size() * (1 - .4 * (sea.back || 0))) {
     cx.save(); cx.translate(o.x, o.y - sea.hop(o.x)); cx.rotate((o.a ?? 0) * (o.dir < 0 ? -1 : 1));
     cx.scale((o.dir ?? 1) * s * (o.s ?? 1), s * (o.s ?? 1)); cx.lineCap = cx.lineJoin = 'round';
     draw(); cx.restore();
@@ -51,8 +52,26 @@ export function createCreatures(cx, sea) {
 
   /* ---------- moving ---------- */
   const swimmer = (f = rand(.2, .8), more = {}) => ({ x: inside(), y: depthAt(f), vx: rand(-.5, .5), vy: 0, dir: 1, a: 0, w: 0, tx: 0, ty: 0, ph: rand(0, TAU), ...more });
+  // The one of a few random places that is furthest from all the others.
+  function roomiest(place, others, tries = 5) {
+    let best, most = -1;
+    for (let i = 0; i < tries; i++) {
+      const p = place(), free = Math.min(...others.map(q => Math.hypot(p[0] - q[0], p[1] - q[1])), 1e6);
+      if (free > most) { most = free; best = p; }
+    }
+    return best;
+  }
+  // Those that stay where they are look for a free patch of sand, a new one each time.
+  const settled = {}; // by word
+  function settle(word, list) {
+    const others = Object.entries(settled).filter(([k]) => k !== word && sea.on(k)).flatMap(([, l]) => l.map(o => [o.x, 0]));
+    settled[word] = [];
+    for (const o of list) { [o.x] = roomiest(() => [inside(), 0], [...others, ...settled[word].map(p => [p.x, 0])], 12); settled[word].push(o); }
+  }
+  const swimmers = new Set();
   // Swims to the goal, or wherever it likes. Without water it lies on the sand.
   function swim(o, { max = .8, turn = .02, goal, pad = 30, from = 0, to = 1 } = {}) {
+    max *= 1 - .35 * (sea.back || 0); o.seen = sea.T; swimmers.add(o);
     const top = sea.surfaceY(o.x), bed = sea.bedY(o.x), room = bed - top;
     if (o.stuck = room < 40) {
       o.vy = Math.min(o.vy + .35, 7); o.vx *= .9; o.x += o.vx; o.y += o.vy; o.a = Math.sin(sea.T * 9 + o.ph) * .12;
@@ -61,7 +80,11 @@ export function createCreatures(cx, sea) {
     }
     pad = Math.min(pad, room * .35);
     if (!goal) {
-      if (--o.w < 0 || Math.hypot(o.tx - o.x, o.ty - o.y) < 40) { o.tx = inside(); o.ty = top + room * rand(from, to); o.w = rand(240, 700); }
+      if (--o.w < 0 || Math.hypot(o.tx - o.x, o.ty - o.y) < 40) {
+        // Of a few places it might like, the one with most room around it.
+        const [x, y] = roomiest(() => [inside(), top + room * rand(from, to)], [...swimmers].filter(s => s !== o && sea.T - s.seen < 1).flatMap(s => [[s.x, s.y], [s.tx, s.ty]]));
+        o.tx = x; o.ty = y; o.w = rand(240, 700);
+      }
       goal = { x: o.tx, y: o.ty };
     }
     const dx = goal.x - o.x, dy = goal.y - o.y, d = Math.hypot(dx, dy) || 1;
@@ -151,7 +174,7 @@ export function createCreatures(cx, sea) {
     const set = open => { if (open && !o.want) { for (let i = 0; i < 5; i++) sea.addBubble(o.x + rand(-8, 8), o.y - 12, rand(1.5, 4)); sound.bloop(.7, .7); } o.want = open ? 1 : 0; o.t = open ? 240 : rand(260, 520); };
     C.concha = {
       layer: 'back', things: [o],
-      enter() { o.y = sea.surfaceY(o.x); },
+      enter() { settle('concha', [o]); o.y = sea.surfaceY(o.x); },
       update() {
         sink(o, 0, 2.4);
         if (--o.t < 0) set(!o.want);
@@ -182,6 +205,7 @@ export function createCreatures(cx, sea) {
     const list = bed(few ? 2 : 3, i => ({ s: [1, .7, .85][i], c: ['#f08a4b', '#e2607a', '#f3b94d'][i], spin: 0, up: 0, vy: 0, a: 0 }));
     C.estrela = {
       layer: 'back', things: list,
+      enter() { settle('estrela', list); for (const o of list) o.y = sea.surfaceY(o.x); },
       update() {
         for (const o of list) {
           o.up += o.vy; o.vy -= .1; if (o.up <= 0) { o.up = 0; o.vy = 0; o.spin *= .8; }
@@ -232,6 +256,7 @@ export function createCreatures(cx, sea) {
     const branches = ['M0 4C-2-20 2-30 0-62M0-18C-14-24-18-34-20-50M0-26C12-32 18-40 18-58M-14-32C-24-34-28-40-31-46M13-40C22-42 27-46 31-54', 'M0 4C2-14-3-26 0-48M0-12C14-18 22-28 23-46M0-20C-12-26-16-34-16-54M18-28C27-32 31-36 34-42'];
     C.coral = {
       layer: 'back', things: list,
+      enter() { settle('coral', list); for (const o of list) o.y = sea.bedY(o.x); },
       update() { const danger = there('tubarao'); for (const o of list) { sink(o, 0, 9); o.glow *= .96; if (danger) sea.lure(o.x, o.y - 34, 300, .1); } },
       draw() { for (const [i, o] of list.entries()) at(o, () => { const d = branches[i % 2]; line(o.c[1], 11, d); line(o.c[0], 7, d); if (o.glow > .02) line(`rgba(255,255,255,${o.glow})`, 3, d); }); },
       touch(x, y) { const o = list.find(o => near(o, x, y + 28 * size(), 34 * size())); if (!o) return false; o.glow = .9; for (let i = 0; i < 6; i++) sea.addBubble(o.x + rand(-20, 20), o.y - rand(20, 50), rand(1.5, 4)); sound.pluck(rand(.4, .9)); return true; },
@@ -243,7 +268,7 @@ export function createCreatures(cx, sea) {
     const open = () => { if (o.t <= 0) { for (let i = 0; i < 12; i++) coins.push({ x: o.x + rand(-10, 10), y: o.y - 22, vx: rand(-1.5, 1.5), vy: -rand(1.6, 3.6), life: 200 }); [.5, .6, .8].forEach((n, i) => setTimeout(() => sound.pluck(n), i * 110)); } o.t = 260; };
     C.tesouro = {
       layer: 'back', things: [o],
-      enter() { o.y = sea.surfaceY(o.x); },
+      enter() { settle('tesouro', [o]); o.y = sea.surfaceY(o.x); },
       update() {
         sink(o, 0, 3.4); if (far(o, there('mergulhador')) < 80) { if (o.t <= 0) open(); o.t = Math.max(o.t, 60); }
         if (o.t > 0) o.t--; o.open += ((o.t > 0) - o.open) * .1;
@@ -283,7 +308,7 @@ export function createCreatures(cx, sea) {
     const o = swimmer(.4), stats = { x: 0, y: 0 };
     let bite = 0, shy = 0;
     C.tubarao = {
-      layer: 'front', things: [o],
+      swims: true, layer: 'front', things: [o],
       enter() { o.x = -120; o.vx = 1.5; o.y = depthAt(.4); },
       update() {
         const prey = sea.fish.length && shy <= 0 ? nearest(o, sea.fish, 420) : null, dolphin = there('golfinho'), puffer = spot.baiacu;
@@ -317,7 +342,7 @@ export function createCreatures(cx, sea) {
     const list = some(2, i => swimmer(.15, { s: i ? .8 : 1, air: false, wait: rand(60, 300), y: 0 }));
     const jump = o => { o.air = true; o.vy = -rand(4.6, 5.8) * Math.sqrt(Math.max(.5, sea.H / 900)); o.vx = (o.vx < 0 ? -1 : 1) * rand(2, 2.8); sea.disturb(o.x, -9); sea.splash(o.x, sea.surfaceY(o.x), 7, 4); sound.splash(.35); sound.glide(900, 1500, .16, .05); };
     C.golfinho = {
-      layer: 'top', things: list,
+      swims: true, layer: 'top', things: list,
       enter() { list.forEach((o, i) => { o.x = -60 - i * 70; o.vx = 2; o.y = depthAt(.2); }); },
       update() {
         list.forEach((o, i) => {
@@ -348,7 +373,7 @@ export function createCreatures(cx, sea) {
     let air = 500, spout = 0;
     const song = () => { sound.glide(150, 95, 1.6, .3); setTimeout(() => sound.glide(110, 190, 1.3, .22), 1500); };
     C.baleia = {
-      layer: 'back', things: [o],
+      swims: true, layer: 'back', things: [o],
       enter() { o.x = -170; o.vx = .6; o.y = depthAt(.45); air = 420; },
       update() {
         const s = size(), top = sea.surfaceY(o.x);
@@ -373,7 +398,7 @@ export function createCreatures(cx, sea) {
     const o = swimmer(.5);
     let hide = 0;
     C.tartaruga = {
-      layer: 'front', things: [o],
+      swims: true, layer: 'front', things: [o],
       update() {
         const jelly = sea.on('agua-viva') ? nearest(o, C['agua-viva'].things.filter(j => !j.gone), 700) : null, meal = nearest(o, sea.food, 260), goal = meal ?? jelly;
         if (hide > 0) { hide--; o.vx *= .97; o.vy = o.vy * .95 + .012; o.x += o.vx; o.y = Math.min(o.y + o.vy, sea.bedY(o.x) - 14); return; }
@@ -397,7 +422,7 @@ export function createCreatures(cx, sea) {
   {
     const list = some(few ? 2 : 4, i => swimmer(rand(.2, .7), { s: rand(.7, 1.1), hue: [320, 275, 195, 340][i], gone: 0, zap: 0, x: sea.W * (i + .5) / (few ? 2 : 4) }));
     C['agua-viva'] = {
-      layer: 'front', things: list,
+      swims: true, layer: 'front', things: list,
       update() {
         for (const o of list) {
           if (o.gone > 0) { if (--o.gone === 0) { o.x = inside(); o.y = sea.bedY(o.x) - 20; } continue; }
@@ -448,7 +473,7 @@ export function createCreatures(cx, sea) {
   {
     const o = swimmer(.5, { big: 0, t: 0 });
     C.baiacu = {
-      layer: 'front', things: [o],
+      swims: true, layer: 'front', things: [o],
       update() {
         const P = sea.P; if (far(o, there('tubarao')) < 150 || (P.in && Math.hypot(P.x - o.x, P.y - o.y) < 45)) { if (o.t <= 0) sound.glide(200, 420, .25, .14); o.t = 160; }
         if (o.t > 0) o.t--; o.big += ((o.t > 0) - o.big) * .12;
@@ -471,7 +496,7 @@ export function createCreatures(cx, sea) {
     const o = swimmer(.9);
     let rest = 0;
     C.raia = {
-      layer: 'back', things: [o],
+      swims: true, layer: 'back', things: [o],
       update() {
         if (rest > 0) { rest--; o.vx *= .92; o.x += o.vx; sink(o, 3, 1); o.a *= .9; } else { swim(o, { max: 1.1, turn: .018, from: .72, to: .95, pad: 14 }); o.a *= .9; if (Math.random() < .0012) rest = 400; }
       },
@@ -493,7 +518,7 @@ export function createCreatures(cx, sea) {
     let notes = [];
     const TUNE = [.5, .7, .6, .9, .8, .5];
     C.sereia = {
-      layer: 'front', things: [o],
+      swims: true, layer: 'front', things: [o],
       update() {
         swim(o, { max: .7, turn: .012, pad: 46, from: .25, to: .7 }); o.a *= .96;
         if (--o.sing < -260) o.sing = rand(300, 600);
@@ -523,7 +548,7 @@ export function createCreatures(cx, sea) {
   {
     const o = swimmer(.5, { wave: 0 });
     C.mergulhador = {
-      layer: 'front', things: [o],
+      swims: true, layer: 'front', things: [o],
       update() {
         const chest = there('tesouro'), goal = chest ? { x: chest.x - 60 * size(), y: chest.y - 34 } : null;
         swim(o, { max: goal && far(o, goal) < 40 ? .15 : .8, turn: .018, goal, pad: 24 }); o.a *= .97; if (o.wave > 0) o.wave--;
@@ -550,7 +575,7 @@ export function createCreatures(cx, sea) {
     const o = swimmer(.5);
     let ping = 0, way = 1;
     C.submarino = {
-      layer: 'front', things: [o],
+      swims: true, layer: 'front', things: [o],
       enter() { o.x = -90; way = 1; o.y = depthAt(.5); },
       update() {
         if (o.x > sea.W - 70) way = -1; else if (o.x < 70) way = 1;
