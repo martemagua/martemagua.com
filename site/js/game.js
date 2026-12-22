@@ -1,8 +1,8 @@
 // The hidden game: "o mar tem ___", "das Meer hat ___", "the sea has ___".
 // It speaks the language chosen on the card. Which words the visitor has found stays
 // in this browser and is sent nowhere.
-import { KEYS, WORDS, clean, plain, findWord, phrase, nameOf, remark } from './words.js';
-import { seaTexts, list, greeting } from './seatexts.js';
+import { KEYS, WORDS, clean, plain, findWord, phrase, nameOf, remark, roomOf } from './words.js';
+import { seaTexts, shortList, greeting } from './seatexts.js';
 import { createTilt } from './tilt.js';
 import { sound } from './sound.js';
 
@@ -12,8 +12,8 @@ const GREETERS = 3;     // so many found things await a returning visitor; the r
 const FIRST = 'peixe';  // already in the field on the first visit
 const STUCK = 25000;    // after so long without a word, or two unknown ones, an idea is offered
 
-// How many things besides the water fit, before the oldest takes a break.
-const limit = () => (innerHeight < 480 ? 4 : innerWidth < 700 ? 5 : 7);
+// How much fits (words.js says how much room each thing takes) before the oldest takes a break.
+const limit = () => (innerHeight < 480 ? 6 : innerWidth < 700 ? 10 : 14);
 
 function load() {
   try { return JSON.parse(localStorage.getItem(STORE)).filter(k => KEYS.includes(k)); } catch { return []; }
@@ -35,8 +35,8 @@ export function createGame(sea, mark, calm, language) {
   function sentence() {
     const things = [...here].filter(k => k !== 'agua').map(k => phrase(k, lang));
     $('sentence').textContent = has('agua')
-      ? `${t.has} ${list([phrase('agua', lang), ...things], t)}`
-      : t.dry + (things.length ? t.dryBut(list(things, t)) : '');
+      ? `${t.has} ${shortList([phrase('agua', lang), ...things], t)}`
+      : t.dry + (things.length ? t.dryBut(shortList(things, t)) : '');
   }
 
   // mar·tem·polvo, meer·hat·krake, sea·has·octopus. Without a word it is the name of the page.
@@ -75,9 +75,11 @@ export function createGame(sea, mark, calm, language) {
     if (on) for (const other of WORDS[k].not ?? []) if (has(other)) put(other, false);
     put(k, on);
     if (k === 'agua') { if (on) title(); else mark.show(...t.noWater); } else if (on) titleOf(k); else title();
-    const resting = on && [...here].filter(x => x !== 'agua');
-    const tired = resting && resting.length > limit() ? resting[0] : null; // never k, it is the newest
-    if (tired) put(tired, false);
+    let tired = null; // the oldest ones, never k itself
+    if (on && roomOf(k)) for (const old of [...here]) {
+      if ([...here].reduce((sum, x) => sum + roomOf(x), 0) <= limit()) break;
+      if (roomOf(old) && old !== k) { put(old, false); tired ??= old; }
+    }
     say(tired && !toldFull ? t.full(nameOf(tired, lang)) : on ? remark(k, has, lang) : '');
     if (tired) toldFull = true;
     sentence();

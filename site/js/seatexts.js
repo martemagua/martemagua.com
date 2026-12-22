@@ -4,7 +4,7 @@ export const seaTexts = {
   pt: {
     game: 'O mar', has: 'o mar tem', done: 'pronto', chips: 'O que o mar tem', surprise: 'uma ideia?',
     sound: 'som', tilt: 'balanço', motion: 'movimento', up: 'voltar à tona', on: 'ligado',
-    and: 'e',
+    and: 'e', more: n => `mais ${n} coisas`,
     dry: 'o mar já não tem água', dryBut: things => `, mas tem ${things}`,
     mark: ['mar', 'tem'], noWater: ['mar', 'sem', 'agua'],
     greeting: ['boa noite', 'bom dia', 'boa tarde'], intro: 'escreva uma palavra e veja o que o mar tem.',
@@ -17,7 +17,7 @@ export const seaTexts = {
   de: {
     game: 'Das Meer', has: 'das Meer hat', done: 'los', chips: 'Was das Meer hat', surprise: 'Idee?',
     sound: 'Ton', tilt: 'schaukeln', motion: 'Bewegung', up: 'auftauchen', on: 'an',
-    and: 'und',
+    and: 'und', more: n => `${n} weitere Dinge`,
     dry: 'das Meer hat kein Wasser mehr', dryBut: things => `, aber noch ${things}`,
     mark: ['meer', 'hat'], noWater: ['meer', 'ohne', 'wasser'],
     greeting: ['guten Abend', 'guten Morgen', 'guten Tag'], intro: 'schreib ein Wort und schau, was das Meer hat.',
@@ -30,7 +30,7 @@ export const seaTexts = {
   en: {
     game: 'The sea', has: 'the sea has', done: 'go', chips: 'What the sea has', surprise: 'an idea?',
     sound: 'sound', tilt: 'rocking', motion: 'motion', up: 'back up', on: 'on',
-    and: 'and',
+    and: 'and', more: n => `${n} more things`,
     dry: 'the sea has no water left', dryBut: things => `, but it still has ${things}`,
     mark: ['sea', 'has'], noWater: ['sea', 'without', 'water'],
     greeting: ['good evening', 'good morning', 'good afternoon'], intro: 'type a word and see what the sea has.',
@@ -47,3 +47,7 @@ export const greeting = (hour, t) => t.greeting[hour < 5 || hour >= 18 ? 0 : hou
 // "água, alga e peixe"
 export const list = (things, t) =>
   things.length < 2 ? things.join('') : `${things.slice(0, -1).join(', ')} ${t.and} ${things.at(-1)}`;
+
+// With many things only the newest are named: "polvo, barco, raia e mais 5 coisas"
+export const shortList = (things, t, all = 5, newest = 3) =>
+  list(things.length <= all ? things : [...things.slice(-newest).reverse(), t.more(things.length - newest)], t);

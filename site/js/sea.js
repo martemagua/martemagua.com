@@ -4,7 +4,7 @@
 // The world is as high as the canvas. The camera (cam) says how far the world
 // is pushed down: on the landing page only the surface shows at the bottom,
 // when diving the camera follows down to the sea bed. World y + cam = screen y.
-import { KEYS, WORDS } from './words.js';
+import { KEYS, WORDS, roomOf } from './words.js';
 import { palette, daylight, moonPhase, mix, rgba, LIGHT, GLOW } from './sky.js';
 import { sound } from './sound.js';
 import { createCreatures } from './creatures.js';
@@ -430,6 +430,7 @@ export function createSea(cv, { calm = false, clock = () => new Date(), onFrame 
     get dark() { return clamp(Math.max(L.luz.k * depth, 1 - daylight(hourNow())), 0, 1); },
     get textEnd() { return textEnd * depth; },
     get wave() { return L.onda.k > .5 && depth > .5 ? crest : null; },
+    get back() { return back; },
     P, boat, surfaceY, bedY, disturb, splash, addBubble, hop,
     on: k => L[k].on,
     spray: (x, y, vx, vy) => drops.push({ x, y, vx, vy }),
@@ -439,9 +440,37 @@ export function createSea(cv, { calm = false, clock = () => new Date(), onFrame 
   };
   function drawLayer(layer) {
     for (const [k, c] of cast) {
-      if (c.layer !== layer || L[k].k < .01) continue;
-      cx.globalAlpha = c.k = L[k].k; c.draw(); cx.globalAlpha = 1;
+      const a = L[k].k * (1 - (c.back ?? 0)); // whoever drifts back fades here and stays there
+      if (c.layer !== layer || a < .01) continue;
+      back = c.back ?? 0; cx.globalAlpha = c.k = a; c.draw(); cx.globalAlpha = 1;
     }
+    back = 0;
+  }
+
+  /* ---------- near and far: when it gets full, swimmers make room by drifting back ---------- */
+  let back = 0, arrivals = [];
+  function arrange() {
+    const front = W < 700 ? 2 : 4;
+    const swimmers = arrivals.filter(k => L[k].on && creatures[k]?.swims);
+    // The big ones go first, then the oldest.
+    const waiting = swimmers.length <= front ? [] : [...swimmers].sort((a, b) => roomOf(b) - roomOf(a)).slice(0, swimmers.length - front);
+    for (const k of swimmers) creatures[k].goBack = waiting.includes(k);
+  }
+  function drift(k, c) {
+    if (!c.swims) return;
+    if (c.called > 0) c.called--; // touched: it comes closer for a while
+    const goal = c.goBack && !(c.called > 0) ? 1 : 0;
+    c.back = L[k].k < .05 ? goal : (c.back ?? 0) + (goal - (c.back ?? 0)) * .015;
+    if (Math.abs(goal - c.back) < .01) c.back = goal;
+  }
+  function drawFar() {
+    let any = false;
+    for (const [k, c] of cast) {
+      if (!(c.back > 0) || L[k].k < .01) continue;
+      any = true; back = c.back; cx.globalAlpha = c.k = L[k].k; c.draw(); cx.globalAlpha = 1;
+    }
+    back = 0;
+    return any;
   }
 
   /* ---------- pointer ---------- */
@@ -462,10 +491,11 @@ export function createSea(cv, { calm = false, clock = () => new Date(), onFrame 
   function press(e) {
     [P.x, P.y] = local(e); P.in = P.down = true; P.moved = 8;
     const s = surfaceY(P.x);
-    const hit = cast.findLast(([k, c]) => L[k].on && c.touch?.(P.x, P.y + hop(P.x)));
+    const touched = ([k, c]) => L[k].on && c.touch?.(P.x, P.y + hop(P.x));
+    const hit = cast.findLast(e => !(e[1].back > .5) && touched(e)) ?? cast.findLast(e => e[1].back > .5 && touched(e)); // the nearer first
     if (P.y < s - 90 && !hit) return; // the sky does not splash
     onTouch();
-    if (hit) return;
+    if (hit) { hit[1].called = 420; return; }
     if (L.barco.on && Math.abs(P.x - boat.x) < 70 && P.y > boat.y - 90 && P.y < boat.y + 20) { boat.vx += P.x < boat.x ? 2 : -2; sound.horn(); return; }
     if (P.y < s + 40) { disturb(P.x, 18); splash(P.x, s, 16, 6); sound.splash(.8); return; }
     if (L.peixe.on) for (let i = 0; i < 6; i++) food.push({ x: P.x + rand(-12, 12), y: P.y + rand(-6, 6), ph: rand(0, TAU), life: 260 });
@@ -501,7 +531,8 @@ export function createSea(cv, { calm = false, clock = () => new Date(), onFrame 
     if (Math.random() < .06) disturb(rand(0, W), rand(-1.2, 1.2));
     scares = []; lures = [];
     if (L.barco.on && depth > 0) lures.push({ x: boat.x - 50, y: boat.y + 70, r: 300, f: .02 }); // they follow the boat
-    for (const [k, c] of cast) if (L[k].k > .01) c.update();
+    for (const [k, c] of cast) if (L[k].k > .01) { drift(k, c); back = c.back ?? 0; c.update(); }
+    back = 0;
     if (L.alga.k > .01) updateKelp();
     if (L.peixe.k > .01) updateFish();
     updateBubbles();
@@ -574,6 +605,13 @@ export function createSea(cv, { calm = false, clock = () => new Date(), onFrame 
     cx.beginPath(); cx.moveTo(0, H);
     for (let i = 0; i < N; i++) cx.lineTo(i * COL, SY[i]);
     cx.lineTo(W, H); cx.closePath(); cx.fill();
+    /* those further back, and the water between them and us */
+    if (drawFar()) {
+      cx.globalAlpha = .4; cx.fillStyle = wg;
+      cx.beginPath(); cx.moveTo(0, H);
+      for (let i = 0; i < N; i++) cx.lineTo(i * COL, SY[i]);
+      cx.lineTo(W, H); cx.closePath(); cx.fill(); cx.globalAlpha = 1;
+    }
     /* glitter under the sun or moon */
     const glow = Math.max(day, (1 - day) * .35) * (1 - lz);
     if (glow > .05) {
@@ -710,6 +748,8 @@ export function createSea(cv, { calm = false, clock = () => new Date(), onFrame 
     set(k, on) {
       if (L[k].on === on) return;
       L[k].on = on;
+      arrivals = arrivals.filter(x => x !== k); if (on) arrivals.push(k);
+      arrange();
       if (on && (depth > 0 || target > 0)) creatures[k]?.enter?.(); // also in the first instant of a dive
       if (on && k === 'barco') { boat.x = -70; boat.vx = 2.6; }
       if (on && k === 'bolha') for (const v of vents) for (let i = 0; i < 5; i++) addBubble(v + rand(-10, 10), bedY(v) - rand(4, 40), rand(2, 7));
