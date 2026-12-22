@@ -4,6 +4,7 @@ import { LANGS, texts, pickLanguage } from './i18n.js';
 import { createSea } from './sea.js';
 import { createGame } from './game.js';
 import { createMark } from './mark.js';
+import { createCrossing } from './crossing.js';
 
 const $ = id => document.getElementById(id);
 const root = document.documentElement;
@@ -76,7 +77,7 @@ $('projects').hidden = !projects.length;
 /* ---------- the sea ---------- */
 const mark = createMark($('mark'), calm);
 const bottle = $('bottle');
-let sea, under = false, touches = 0, shownInk, shownWater;
+let sea, crossing, arrived = false, under = false, touches = 0, shownInk, shownWater;
 function onFrame({ T, ink, water, moving }) {
   if (ink !== shownInk) root.style.setProperty('--ink', shownInk = ink);
   if (water.edge !== shownWater) {
@@ -85,11 +86,13 @@ function onFrame({ T, ink, water, moving }) {
     root.style.setProperty('--deep', water.deep);
   }
   if (moving) mark.wave(T);
-  if (sea && !under) moor();
+  if (sea) { if (!under) moor(); crossing?.follow(); }
 }
-function moor() {
+// sunk: from 0, afloat, to 1, gone down head first.
+function moor(it = bottle, sunk = 0) {
   const { x, y, a } = sea.float(innerWidth < 760 ? .76 : .8);
-  bottle.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${(a - .2).toFixed(3)}rad)`;
+  it.style.transform = `translate(${x.toFixed(1)}px, ${(y + sunk * 150).toFixed(1)}px) rotate(${(a - .2 + Math.min(1, sunk * 2) * 1.5).toFixed(3)}rad)`;
+  it.style.opacity = sunk ? Math.min(1, (1 - sunk) * 2).toFixed(2) : '';
 }
 // Whoever plays with the water sees the bottle hop: something is in there.
 function onTouch() {
@@ -99,19 +102,25 @@ function onTouch() {
 sea = createSea($('sea'), { calm, onFrame, onTouch });
 const game = createGame(sea, mark, calm, () => lang);
 moor(); bottle.hidden = false;
+crossing = createCrossing(sea, moor);
 
 /* ---------- diving: the address decides, so "back" and links work ---------- */
 const DEEP = '#mar';
-let cameFromHere = false;
+let cameFromHere = false, byTouch = false;
 function follow() {
   const down = location.hash === DEEP;
   if (down === under) return;
+  crossing.finish();
+  const cross = arrived && !calm && crossing.start(down);
   under = down;
   document.body.classList.toggle('under', down);
-  for (const id of ['card', 'langs', 'bottle', 'footer']) $(id).hidden = down;
-  $('projects').hidden = down || !projects.length;
+  for (const id of ['card', 'langs', 'bottle']) $(id).hidden = down;
+  if (!cross || !down) { // else they go when the water has covered them
+    $('footer').hidden = down;
+    $('projects').hidden = down || !projects.length;
+  }
   for (const id of ['said', 'game']) $(id).hidden = !down;
-  scrollTo(0, 0);
+  if (!cross) scrollTo(0, 0);
   sea.dive(down);
   if (down) {
     game.enter();
@@ -119,8 +128,10 @@ function follow() {
     (matchMedia('(pointer: fine)').matches ? $('word') : $('game')).focus({ preventScroll: true });
   } else {
     game.leave(); moor();
-    bottle.focus({ preventScroll: true });
+    bottle.focus({ preventScroll: true, ...(byTouch && { focusVisible: false }) });
+    byTouch = false;
   }
+  if (cross) cross();
 }
 addEventListener('hashchange', follow);
 const dive = () => { cameFromHere = true; location.hash = DEEP; };
@@ -130,7 +141,7 @@ function surface() {
   follow();
 }
 bottle.addEventListener('click', dive);
-$('up').addEventListener('click', surface);
+$('up').addEventListener('click', e => { byTouch = e.detail > 0; surface(); });
 
 // Typing "mar" anywhere on the card dives too.
 let typed = '';
@@ -141,6 +152,7 @@ addEventListener('keydown', e => {
   if (typed === 'mar') { typed = ''; e.preventDefault(); dive(); }
 });
 follow();
+arrived = true; // from now on, going up and down is a journey, not a cut
 
 // Keep the field above the phone's keyboard, which covers the page.
 const vv = window.visualViewport;
