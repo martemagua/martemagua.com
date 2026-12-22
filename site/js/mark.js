@@ -1,5 +1,5 @@
 // The big name. It waves like the water and changes with the words of the
-// game: mar·tem·agua, mar·tem·barco, mar·sem·agua.
+// game: mar·tem·agua, meer·hat·boot, sea·without·water.
 export function createMark(el, calm) {
   const parts = [...el.children].map((e, i) => ({ e, text: e.textContent, base: i === 1 ? 250 : 680, swing: i === 1 ? 50 : 110 }));
   let letters = [];
@@ -26,7 +26,8 @@ export function createMark(el, calm) {
   draw();
   document.fonts?.ready.then(fit);
   return {
-    show(middle, word) {
+    show(first, middle, word) {
+      parts[0].text = first;
       parts[1].text = middle;
       parts[2].text = word.replace(/\s/g, '');
       draw();

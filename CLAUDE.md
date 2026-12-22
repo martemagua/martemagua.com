@@ -1,8 +1,8 @@
 # martemagua.com
 
 The personal page of Martin Ulmer ("Martemagua by Martin Ulmer"): a card in
-German, English and Portuguese with links and projects, and a hidden sea game
-in Portuguese. Plain HTML, CSS and JavaScript without a framework,
+German, English and Portuguese with links and projects, and a hidden sea game,
+in the same three languages. Plain HTML, CSS and JavaScript without a framework,
 hosted by Cloudflare. **A merge into `main` publishes it**
 ([docs/deployment.md](docs/deployment.md)).
 
@@ -43,7 +43,7 @@ changes, update it there.
 - **No request to another site,** ever: no hosted fonts, scripts, pictures or
   analytics. The Content-Security-Policy in `site/_headers` blocks them,
   and inline scripts and styles too.
-- **Every text on the card in all three languages.** The English in
+- **Every text on the card and in the game in all three languages.** The English in
   `index.html` is the version without JavaScript and must match `i18n.js`.
 - **Text in the sky must stay readable at every hour.** `sky.js` guarantees it
   and a test checks every minute; do not colour text there by hand.

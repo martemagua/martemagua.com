@@ -1,4 +1,5 @@
-// The living sea on the canvas: water, kelp, fish, bubbles, boat, bottles.
+// The living sea on the canvas: water, weather, kelp, fish, bubbles, boat,
+// bottles. Everything else that lives here is in creatures.js.
 //
 // The world is as high as the canvas. The camera (cam) says how far the world
 // is pushed down: on the landing page only the surface shows at the bottom,
@@ -6,9 +7,13 @@
 import { KEYS, WORDS } from './words.js';
 import { palette, daylight, moonPhase, mix, rgba, LIGHT, GLOW } from './sky.js';
 import { sound } from './sound.js';
+import { createCreatures } from './creatures.js';
 
 const SURFACE = 0.38;         // height of the water line in the world
 const LANDING_SURFACE = 0.76; // where the water line sits on the landing page
+const BED = 0.93;             // height of the sand, unless the word field needs the room
+const PACE = 0.5;             // under water time passes this much slower
+const HOURS = { sol: 15, lua: 5 }; // at five the moon hangs low, clear of the text
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -19,10 +24,18 @@ export function createSea(cv, { calm = false, clock = () => new Date(), onFrame 
   const cx = cv.getContext('2d');
 
   // Every word is a layer: on or off, and k fades between the two.
-  const L = Object.fromEntries(KEYS.map(k => [k, { on: !!WORDS[k].start, k: WORDS[k].start ? 1 : 0 }]));
+  const L = Object.fromEntries(KEYS.map(k => [k, { on: !!(WORDS[k].start || WORDS[k].card), k: WORDS[k].start || WORDS[k].card ? 1 : 0 }]));
 
   let W = 0, H = 0, N = 0, hs, vs, lD, rD, SY;
   let waterY = 0, T = 0, depth = 0, target = 0, cam = 0;
+  let bed = 0, dock = 0, room = 0;         // where the sand is, and how much the word field covers
+  let textEnd = 0;               // down to where the game's text reaches; the moon stays below
+  let shift = 0;                 // hours the sky is away from the visitor's clock (sol, lua)
+  let crest = -300;              // onda: the big wave travels from left to right
+  let slope = 0, slosh = 0, leaning = 0, rocking = false; // the tilted phone
+  let scares = [], lures = [];   // what the fish flee and follow in this step
+  let tell = () => {};
+  let creatures = {}, cast = []; // the same twice: by word, and as a list in drawing order
   let kelp = [], fish = [], bubbles = [], rings = [], drops = [], food = [], bottles = [], vents = [], pebbles = [];
   const COL = 8;
   const some = (n, f) => Array.from({ length: n }, f);
@@ -32,9 +45,12 @@ export function createSea(cv, { calm = false, clock = () => new Date(), onFrame 
   const boat = { x: -120, vx: .6, a: 0, y: 0 };
   const P = { x: -999, y: -999, vx: 0, vy: 0, in: false, down: false, moved: 0 }; // pointer, in world coordinates
 
-  const hourNow = () => { const d = clock(); return d.getHours() + d.getMinutes() / 60; };
-  const bedY = x => H * .93 - 10 * Math.sin(x * .009 + .5) - 6 * Math.sin(x * .031 + 1.7);
-  const targetLevel = () => H * (L.agua.on ? SURFACE : .905);
+  const clockHour = () => { const d = clock(); return d.getHours() + d.getMinutes() / 60; };
+  const hourNow = () => (clockHour() + shift + 24) % 24;
+  const wind = () => L.vento.k * depth * (calm ? .4 : 1);
+  const bedY = x => bed - 10 * Math.sin(x * .009 + .5) - 6 * Math.sin(x * .031 + 1.7);
+  // With the big wave the sea lies a little lower, so the crest stays below the text.
+  const targetLevel = () => (L.agua.on ? H * (SURFACE + (L.onda.on ? .035 : 0)) : bed - H * .025);
   const swell = (x, A) => A * (.55 * Math.sin(x * .011 + T * .8) + .3 * Math.sin(x * .023 - T * 1.25 + 1.3) + .15 * Math.sin(x * .051 + T * 2.1));
   function surfaceY(x) {
     const f = clamp(x / COL, 0, N - 1.001), i = f | 0, t = f - i;
@@ -54,16 +70,16 @@ export function createSea(cv, { calm = false, clock = () => new Date(), onFrame 
     cx.setTransform(dpr, 0, 0, dpr, 0, 0);
     N = Math.ceil(W / COL) + 2;
     [hs, vs, lD, rD, SY] = some(5, () => new Float32Array(N));
-    waterY = targetLevel(); SY.fill(waterY);
+    placeCamera(); waterY = targetLevel(); SY.fill(waterY);
     seedKelp();
+    if (!cast.length) { creatures = createCreatures(cx, world); cast = Object.entries(creatures); } // they need to know the size
     const nv = Math.max(3, Math.round(W / 320));
     vents = some(nv, (_, i) => (i + .5) * W / nv + rand(-40, 40));
     pebbles = some(Math.round(W / 22), () => ({ x: rand(0, W), dy: rand(2, 30), r: rand(1.5, 4.5), t: Math.random() }));
-    const want = Math.round(clamp(W * H / 16000, 24, 90));
+    const want = Math.round(clamp(W * H / 20000, 16, 60));
     fish.length = Math.min(fish.length, want);
-    for (const o of [...fish, ...bubbles, ...bottles]) { o.x *= sx; o.y *= sy; }
+    for (const o of [...fish, ...bubbles, ...bottles, ...cast.flatMap(([, c]) => c.things)]) { o.x *= sx; o.y *= sy; }
     while (fish.length < want) fish.push(makeFish());
-    placeCamera();
     if (calm) for (let i = 0; i < 60; i++) step(); // a settled picture to stand still on
     render();
   }
@@ -80,6 +96,7 @@ export function createSea(cv, { calm = false, clock = () => new Date(), onFrame 
     }
   }
   function updateKelp() {
+    const grow = (bed - H * SURFACE) / (H * (BED - SURFACE)), push = wind() * .05 + Math.sin(slope) * .12; // shorter in shallow water
     for (const s of kelp) {
       const p0 = s.pts[0]; p0.y = bedY(p0.x);
       for (let j = 1; j < s.pts.length; j++) {
@@ -87,7 +104,7 @@ export function createSea(cv, { calm = false, clock = () => new Date(), onFrame 
         let vx = (p.x - p.px) * .94, vy = (p.y - p.py) * .94;
         p.px = p.x; p.py = p.y;
         const under = p.y > surfaceY(p.x);
-        let fx = Math.sin(T * .7 + p.y * .012 + s.ph) * .05 + .012, fy = under ? -.13 : .38;
+        let fx = Math.sin(T * .7 + p.y * .012 + s.ph) * .05 + .012 + push, fy = under ? -.13 : .38;
         if (!under) vx *= .85;
         if (P.in) {
           const dx = p.x - P.x, dy = p.y - P.y, d2 = dx * dx + dy * dy;
@@ -98,7 +115,7 @@ export function createSea(cv, { calm = false, clock = () => new Date(), onFrame 
       for (let it = 0; it < 3; it++) {
         for (let j = 1; j < s.pts.length; j++) {
           const a = s.pts[j - 1], b = s.pts[j];
-          const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || .001, diff = (d - s.seg) / d;
+          const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || .001, diff = (d - s.seg * grow) / d;
           if (j === 1) { b.x -= dx * diff; b.y -= dy * diff; }
           else { a.x += dx * diff * .5; a.y += dy * diff * .5; b.x -= dx * diff * .5; b.y -= dy * diff * .5; }
         }
@@ -119,7 +136,7 @@ export function createSea(cv, { calm = false, clock = () => new Date(), onFrame 
         if (j % 2 === 0) {
           const ang = Math.atan2(q.y - p.y, q.x - p.x) + (j % 4 ? .7 : -.7);
           cx.fillStyle = `hsl(${s.hue + 8},50%,${Lb + 8}%)`;
-          cx.beginPath(); cx.ellipse(q.x, q.y, s.seg * .7, s.w * .55, ang, 0, TAU); cx.fill();
+          cx.beginPath(); cx.ellipse(q.x, q.y, s.seg * .6, s.w * .55, ang, 0, TAU); cx.fill();
         }
       }
     }
@@ -158,6 +175,14 @@ export function createSea(cv, { calm = false, clock = () => new Date(), onFrame 
         const dx = f.x - P.x, dy = f.y - P.y, d2 = dx * dx + dy * dy;
         if (d2 < 14400) { const d = Math.sqrt(d2) + .1, k = (1 - d / 120) * .7; fx += dx / d * k; fy += dy / d * k; }
       }
+      for (const s of scares) {
+        const dx = f.x - s.x, dy = f.y - s.y, d2 = dx * dx + dy * dy;
+        if (d2 < s.r * s.r) { const d = Math.sqrt(d2) + .1, k = (1 - d / s.r) * s.f; fx += dx / d * k; fy += dy / d * k; }
+      }
+      for (const s of lures) {
+        const dx = s.x - f.x, dy = s.y - f.y, d2 = dx * dx + dy * dy;
+        if (d2 < s.r * s.r && d2 > 900) { const d = Math.sqrt(d2); fx += dx / d * s.f; fy += dy / d * s.f; }
+      }
       if (food.length) {
         let best = null, bd = 52900;
         for (const p of food) { const dx = p.x - f.x, dy = p.y - f.y, d2 = dx * dx + dy * dy; if (d2 < bd) { bd = d2; best = p; } }
@@ -181,6 +206,12 @@ export function createSea(cv, { calm = false, clock = () => new Date(), onFrame 
     food = food.filter(p => !p.eaten && p.life > 0);
   }
   function drawFish(a) {
+    const shine = L.luz.k * depth; // light makes them shimmer
+    if (shine > .05) {
+      cx.globalCompositeOperation = 'lighter';
+      for (const f of fish) { cx.fillStyle = `rgba(90,200,255,${a * shine * (.12 + .08 * Math.sin(T * 3 + f.ph))})`; cx.beginPath(); cx.arc(f.x, f.y, 10 * f.s, 0, TAU); cx.fill(); }
+      cx.globalCompositeOperation = 'source-over';
+    }
     cx.globalAlpha = a;
     for (const f of fish) {
       const ang = Math.atan2(f.vy, f.vx), Lf = 9 * f.s, [c1, c2] = FISHCOL[f.c];
@@ -208,11 +239,11 @@ export function createSea(cv, { calm = false, clock = () => new Date(), onFrame 
     else { disturb(b.x, -.15 * b.r); if (Math.random() < .04) sound.bloop(b.x / W, .12); }
   }
   function updateBubbles() {
-    if (L.bolha.on) for (const v of vents) if (Math.random() < .09) addBubble(v + rand(-6, 6), bedY(v) - 4, rand(1.5, 6.5));
+    if (L.bolha.on) for (const v of vents) if (Math.random() < lerp(.09, .045, depth)) addBubble(v + rand(-6, 6), bedY(v) - 4, rand(1.5, 6.5));
     const hunt = P.in && (P.moved > 0 || P.down);
     for (const b of bubbles) {
       b.vy = Math.max(b.vy - .025, -(.55 + b.r * .17)); b.y += b.vy * (calm ? .6 : 1);
-      b.x += Math.sin(T * 3 + b.ph) * .3; b.r *= 1.0006;
+      b.x += Math.sin(T * 3 + b.ph) * .3 - slope * b.vy * .8; b.r *= 1.0006;
       if (b.y - b.r <= surfaceY(b.x)) pop(b, false);
       else if (hunt) { const dx = b.x - P.x, dy = b.y - P.y, rr = b.r + 9; if (dx * dx + dy * dy < rr * rr) pop(b, true); }
     }
@@ -259,7 +290,7 @@ export function createSea(cv, { calm = false, clock = () => new Date(), onFrame 
       const s = surfaceY(b.x);
       b.age++;
       if (b.y < s - 1 && !b.wet) { b.vy += .22; b.y += b.vy; if (b.y >= s) { b.wet = true; disturb(b.x, 12); splash(b.x, s, 9, 4); sound.splash(.4); } }
-      else { b.wet = true; b.y = s; b.x += .55; }
+      else { b.wet = true; b.y = s; b.x += .55 + wind() * 1.2; }
       const slope = (surfaceY(b.x + 14) - surfaceY(b.x - 14)) / 28;
       b.a += (Math.atan(slope) - .25 - b.a) * .06;
     }
@@ -283,7 +314,7 @@ export function createSea(cv, { calm = false, clock = () => new Date(), onFrame 
   /* ---------- barco: a xávega boat with an eye on the prow ---------- */
   function updateBoat() {
     const s = (surfaceY(boat.x + 28) - surfaceY(boat.x - 28)) / 56;
-    boat.vx += -s * .12 + .002; boat.vx *= .985;
+    boat.vx += -s * .12 + .002 + wind() * .02; boat.vx *= .985;
     if (P.in) { const dx = boat.x - P.x, dy = boat.y - P.y; if (Math.abs(dx) < 70 && Math.abs(dy) < 60) boat.vx += (dx > 0 ? 1 : -1) * .06; }
     boat.x += boat.vx;
     if (boat.x > W + 130) boat.x = -130; else if (boat.x < -130) boat.x = W + 130;
@@ -293,10 +324,10 @@ export function createSea(cv, { calm = false, clock = () => new Date(), onFrame 
   }
   function drawBoat(a) {
     const sc = clamp(W / 1200, .6, 1.1);
-    cx.save(); cx.globalAlpha = a; cx.translate(boat.x, boat.y + 2); cx.rotate(boat.a); cx.scale(sc, sc);
+    cx.save(); cx.globalAlpha = a; cx.translate(boat.x, boat.y + 2 - hop(boat.x)); cx.rotate(boat.a); cx.scale(sc, sc);
     cx.strokeStyle = '#2b1d12'; cx.lineWidth = 2.5;
     cx.beginPath(); cx.moveTo(-6, -14); cx.lineTo(-6, -82); cx.stroke();
-    cx.fillStyle = '#efe6d2'; cx.beginPath(); cx.moveTo(-3, -78); cx.lineTo(-3, -20); cx.lineTo(40 + Math.sin(T * 1.3) * 3, -24); cx.closePath(); cx.fill();
+    cx.fillStyle = '#efe6d2'; cx.beginPath(); cx.moveTo(-3, -78); cx.lineTo(-3, -20); cx.quadraticCurveTo(22 + wind() * 22, -46, 40 + Math.sin(T * 1.3) * 3 + wind() * 6, -24); cx.closePath(); cx.fill();
     cx.fillStyle = '#d6402f'; cx.beginPath(); cx.moveTo(-6, -82); cx.lineTo(10, -78); cx.lineTo(-6, -74); cx.fill();
     cx.fillStyle = '#1f5fa8'; cx.beginPath(); cx.moveTo(-60, -12); cx.lineTo(66, -22); cx.lineTo(44, 10); cx.lineTo(-46, 10); cx.lineTo(-62, -2); cx.closePath(); cx.fill();
     cx.fillStyle = '#f2c230'; cx.beginPath(); cx.moveTo(-60, -12); cx.lineTo(66, -22); cx.lineTo(63, -17); cx.lineTo(-60, -7); cx.closePath(); cx.fill();
@@ -332,6 +363,77 @@ export function createSea(cv, { calm = false, clock = () => new Date(), onFrame 
     cx.globalCompositeOperation = 'source-over';
   }
 
+  /* ---------- weather ---------- */
+  const rain = some(90, () => ({ x: Math.random(), y: Math.random(), v: rand(.8, 1.2) }));
+  function updateWeather() {
+    const clockAt = clockHour(), want = L.sol.on ? HOURS.sol : L.lua.on ? HOURS.lua : clockAt;
+    const away = ((want - clockAt + 36) % 24) - 12; // the shorter way round
+    shift = calm ? away : shift + (away - shift) * .03;
+    if (L.onda.k > .02) { crest += Math.max(2.2, W / 420); if (crest > W + 260) { crest = -300; sound.splash(.5); } } else crest = -300;
+    if (L.chuva.k > .05) {
+      for (const d of rain) {
+        d.y += .035 * d.v; d.x += wind() * .006;
+        if (d.x > 1) d.x -= 1;
+        if (d.y > 1) { d.y = 0; const x = d.x * W; if (Math.random() < .5) disturb(x, .9); if (Math.random() < .25) rings.push({ x, y: surfaceY(x), r: 1, a: .45 * depth }); d.x = Math.random(); }
+      }
+    }
+    // The phone leans, the water follows late and swings past.
+    const lean = rocking ? .15 * Math.sin(T * .9) : leaning;
+    slosh = (slosh + (-Math.tan(clamp(lean, -.3, .3)) * depth - slope) * .008) * .965; slope += slosh;
+  }
+  function drawRain(day) {
+    const a = L.chuva.k * depth; if (a < .02) return;
+    cx.strokeStyle = `rgba(225,240,250,${a * (.2 + day * .3)})`; cx.lineWidth = 1.2; cx.beginPath();
+    for (const d of rain) { const x = d.x * W, y = d.y * (surfaceY(x) + cam) - cam, dx = wind() * 6; cx.moveTo(x, y); cx.lineTo(x - dx, y - 15 * d.v); }
+    cx.stroke();
+  }
+  const BOW = ['255,190,190', '255,218,170', '255,246,185', '205,248,200', '195,228,255', '228,212,255']; // pale, so dark text on it stays readable
+  function drawRainbow(day, horizon) {
+    const a = L.chuva.k * L.sol.k * depth * day; if (a < .02) return;
+    const R = Math.min(W * .46, horizon * .9);
+    BOW.forEach((c, i) => { cx.strokeStyle = `rgba(${c},${a * .5})`; cx.lineWidth = 7; cx.beginPath(); cx.arc(W * .36, horizon + 8, R - i * 6.5, Math.PI, TAU); cx.stroke(); });
+  }
+  function drawWind() {
+    const a = wind(); if (a < .02) return;
+    cx.lineWidth = 1.6; cx.lineCap = 'round';
+    for (let i = 0; i < 7; i++) {
+      const x = (T * (150 + i * 17) + i * 311) % (W + 300) - 150, y = surfaceY(clamp(x, 0, W)) - 16 - i * 9, w = 60 + i * 9;
+      cx.strokeStyle = `rgba(255,255,255,${a * .4})`; cx.beginPath(); cx.moveTo(x, y); cx.bezierCurveTo(x + w * .4, y - 7, x + w * .6, y + 7, x + w, y); cx.stroke();
+    }
+  }
+  // música: everything bobs to the beat, two beats a second.
+  const hop = x => (L.musica.k < .02 || calm ? 0 : L.musica.k * depth * 9 * Math.abs(Math.sin(T * TAU / 2 / PACE + (Math.round(x / 90) % 2) * TAU / 4)));
+  const MELODY = [.0, .4, .5, .4, .8, .5, .4, .2, .1, .5, .6, .5, .9, .6, .5, .3];
+  let beat = 0;
+  function updateMusic() {
+    if (!L.musica.on) return;
+    const b = Math.floor(T * 4 / PACE); if (b === beat) return; beat = b;
+    if (b % 8 !== 7) sound.pluck(MELODY[b % 16] + .02);
+    if (b % 4 === 0) sound.glide(120, 50, .16, .3);
+  }
+
+  /* ---------- the other inhabitants ---------- */
+  const world = {
+    get W() { return W; }, get H() { return H; }, get T() { return T; }, get depth() { return depth; },
+    get fish() { return L.peixe.on ? fish : []; }, get food() { return food; }, get kelp() { return kelp; },
+    get wind() { return wind(); }, get lean() { return -slope; },
+    get dark() { return clamp(Math.max(L.luz.k * depth, 1 - daylight(hourNow())), 0, 1); },
+    get textEnd() { return textEnd * depth; },
+    get wave() { return L.onda.k > .5 && depth > .5 ? crest : null; },
+    P, boat, surfaceY, bedY, disturb, splash, addBubble, hop,
+    on: k => L[k].on,
+    spray: (x, y, vx, vy) => drops.push({ x, y, vx, vy }),
+    scare: (x, y, r, f) => scares.push({ x, y, r, f }),
+    lure: (x, y, r, f) => lures.push({ x, y, r, f }),
+    emit: what => tell(what),
+  };
+  function drawLayer(layer) {
+    for (const [k, c] of cast) {
+      if (c.layer !== layer || L[k].k < .01) continue;
+      cx.globalAlpha = c.k = L[k].k; c.draw(); cx.globalAlpha = 1;
+    }
+  }
+
   /* ---------- pointer ---------- */
   const local = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top - cam]; };
   function move(e) {
@@ -350,8 +452,10 @@ export function createSea(cv, { calm = false, clock = () => new Date(), onFrame 
   function press(e) {
     [P.x, P.y] = local(e); P.in = P.down = true; P.moved = 8;
     const s = surfaceY(P.x);
-    if (P.y < s - 90) return; // the sky does not splash
+    const hit = cast.findLast(([k, c]) => L[k].on && c.touch?.(P.x, P.y + hop(P.x)));
+    if (P.y < s - 90 && !hit) return; // the sky does not splash
     onTouch();
+    if (hit) return;
     if (L.barco.on && Math.abs(P.x - boat.x) < 70 && P.y > boat.y - 90 && P.y < boat.y + 20) { boat.vx += P.x < boat.x ? 2 : -2; sound.horn(); return; }
     if (P.y < s + 40) { disturb(P.x, 18); splash(P.x, s, 16, 6); sound.splash(.8); return; }
     if (L.peixe.on) for (let i = 0; i < 6; i++) food.push({ x: P.x + rand(-12, 12), y: P.y + rand(-6, 6), ph: rand(0, TAU), life: 260 });
@@ -359,7 +463,7 @@ export function createSea(cv, { calm = false, clock = () => new Date(), onFrame 
   }
   const leave = () => { P.in = P.down = false; };
   cv.addEventListener('pointermove', move);
-  cv.addEventListener('pointerdown', press);
+  cv.addEventListener('pointerdown', e => { press(e); settle(30); });
   cv.addEventListener('pointerup', e => { P.down = false; if (e.pointerType !== 'mouse') leave(); });
   cv.addEventListener('pointercancel', leave);
   cv.addEventListener('pointerleave', leave);
@@ -368,15 +472,26 @@ export function createSea(cv, { calm = false, clock = () => new Date(), onFrame 
   function step() {
     T += 1 / 60;
     for (const k of KEYS) L[k].k += ((L[k].on ? 1 : 0) - L[k].k) * .04;
+    if (room !== dock) { room = Math.abs(dock - room) < 1 || calm ? dock : lerp(room, dock, .06); placeCamera(); } // the sand moves with the word field
     waterY = lerp(waterY, targetLevel(), .02);
+    updateWeather(); updateMusic();
     for (let i = 0; i < N; i++) { vs[i] += -.02 * hs[i] - .02 * vs[i]; hs[i] += vs[i]; }
     for (let pass = 0; pass < 3; pass++) {
       for (let i = 1; i < N - 1; i++) { lD[i] = .22 * (hs[i] - hs[i - 1]); rD[i] = .22 * (hs[i] - hs[i + 1]); }
       for (let i = 1; i < N - 1; i++) { vs[i - 1] += lD[i]; vs[i + 1] += rD[i]; hs[i - 1] += lD[i]; hs[i + 1] += rD[i]; }
     }
     const depthF = clamp((H * .9 - waterY) / (H * .3), .12, 1), A = (calm ? 3 : 7) * depthF;
-    for (let i = 0; i < N; i++) SY[i] = waterY + swell(i * COL, A) + hs[i];
+    // The leaning water only sinks at one end and never rises into the text.
+    const big = L.onda.k * depth * depthF * (calm ? 12 : Math.min(38, H * .05)), drop = Math.abs(slope) * W / 2, fit = Math.min(1, H * .13 / (drop * 2 + 1));
+    for (let i = 0; i < N; i++) {
+      const x = i * COL, c = (x - crest) / 80;
+      SY[i] = waterY + swell(x, A) + hs[i] + (slope * (x - W / 2) + drop) * fit * depthF;
+      if (big > .1 && Math.abs(c) < 3) SY[i] -= big * Math.exp(-c * c);
+    }
     if (Math.random() < .06) disturb(rand(0, W), rand(-1.2, 1.2));
+    scares = []; lures = [];
+    if (L.barco.on && depth > 0) lures.push({ x: boat.x - 50, y: boat.y + 70, r: 300, f: .02 }); // they follow the boat
+    for (const [k, c] of cast) if (L[k].k > .01) c.update();
     if (L.alga.k > .01) updateKelp();
     if (L.peixe.k > .01) updateFish();
     updateBubbles();
@@ -399,7 +514,7 @@ export function createSea(cv, { calm = false, clock = () => new Date(), onFrame 
 
     const sky = cx.createLinearGradient(0, -cam, 0, horizon);
     sky.addColorStop(0, rgba(skyT)); sky.addColorStop(GLOW.at, rgba(mix(skyT, skyB, GLOW.share))); sky.addColorStop(1, rgba(skyB));
-    cx.fillStyle = sky; cx.fillRect(0, -cam, W, horizon + cam + 30);
+    cx.fillStyle = sky; cx.fillRect(0, -cam, W, Math.max(horizon, SY[0], SY[N - 1]) + cam + 40); // down to the lower end of a leaning sea
 
     if (day < .9) {
       for (const s of stars) {
@@ -424,13 +539,17 @@ export function createSea(cv, { calm = false, clock = () => new Date(), onFrame 
     /* moon, with today's real phase */
     const mp = h >= 19.5 ? (h - 19.5) / 11 : h < 6.5 ? (h + 4.5) / 11 : -1;
     if (mp >= 0) {
-      const mx = W * (.12 + .76 * mp), my = horizon - Math.sin(mp * Math.PI) * horizon * .66 + 14, ph = moonPhase(), r = 16;
-      cx.fillStyle = '#e9eef5'; cx.beginPath(); cx.arc(mx, my, r, 0, TAU); cx.fill();
-      const off = 2 * r * (ph < .5 ? ph * 2 : (1 - ph) * 2);
-      cx.fillStyle = rgba(mix(skyT, skyB, clamp(my / horizon, 0, 1)));
-      cx.beginPath(); cx.arc(ph < .5 ? mx - off : mx + off, my, r + .5, 0, TAU); cx.fill();
+      const mx = W * (.12 + .76 * mp), high = horizon - Math.sin(mp * Math.PI) * horizon * .66 + 14, my = lerp(high, Math.max(high, textEnd + 24), depth), ph = moonPhase(), r = 16;
+      // The lit half, and the edge of the shadow as half an ellipse.
+      const edge = Math.cos(ph * TAU);
+      cx.save(); cx.translate(mx, my); if (ph > .5) cx.scale(-1, 1);
+      cx.fillStyle = '#e9eef5'; cx.beginPath(); cx.arc(0, 0, r, -Math.PI / 2, Math.PI / 2);
+      cx.ellipse(0, 0, Math.abs(edge) * r, r, 0, Math.PI / 2, -Math.PI / 2, edge > 0); cx.fill(); cx.restore();
       if (day < .2) lightX = mx;
     }
+
+    drawRainbow(day, horizon);
+    drawRain(day);
 
     /* back swell */
     cx.fillStyle = rgba(mix(wT, skyB, .25), .55);
@@ -459,14 +578,14 @@ export function createSea(cv, { calm = false, clock = () => new Date(), onFrame 
     if (day > .15) {
       for (let i = 0; i < 6; i++) {
         const x0 = W * (.06 + i * .17) + Math.sin(T * .1 + i) * 40, dx = (x0 - lightX) * .35, a = .07 * day * (.6 + .4 * Math.sin(T * .4 + i * 1.7));
-        const g = cx.createLinearGradient(0, horizon, 0, H * .9);
+        const g = cx.createLinearGradient(0, horizon, 0, bed);
         g.addColorStop(0, `rgba(255,255,255,${a})`); g.addColorStop(1, 'rgba(255,255,255,0)');
         cx.fillStyle = g; cx.beginPath(); cx.moveTo(x0 - 18, horizon + 6); cx.lineTo(x0 + 18, horizon + 6); cx.lineTo(x0 + 80 + dx, H); cx.lineTo(x0 - 30 + dx, H); cx.closePath(); cx.fill();
       }
     }
     /* sand */
     const sand = mix([22, 30, 40], [190, 166, 122], day * .8 + .1);
-    const bg = cx.createLinearGradient(0, H * .86, 0, H);
+    const bg = cx.createLinearGradient(0, bed - H * .07, 0, H);
     bg.addColorStop(0, rgba(sand)); bg.addColorStop(1, rgba(mix(sand, [0, 0, 0], .45)));
     cx.fillStyle = bg; cx.beginPath(); cx.moveTo(0, H);
     for (let x = 0; x <= W + 12; x += 12) cx.lineTo(x, bedY(x));
@@ -477,7 +596,9 @@ export function createSea(cv, { calm = false, clock = () => new Date(), onFrame 
     if (L.alga.k > .01) drawKelp(day, L.alga.k);
     if (L.sal.k > .01) drawSparks(L.sal.k);
     if (lz > .01) drawPlankton(lz);
+    drawLayer('back');
     if (L.peixe.k > .01) drawFish(L.peixe.k);
+    drawLayer('front');
     drawBubbles(1);
 
     /* depth haze */
@@ -486,7 +607,9 @@ export function createSea(cv, { calm = false, clock = () => new Date(), onFrame 
     cx.fillStyle = fog; cx.fillRect(0, horizon - 20, W, H - horizon + 20);
 
     drawRings();
+    drawWind();
     if (L.barco.k > .01) drawBoat(L.barco.k);
+    drawLayer('top');
     drawBottles();
     drawDrops();
     cx.strokeStyle = `rgba(255,255,255,${.25 + day * .2})`; cx.lineWidth = 1.5;
@@ -509,16 +632,53 @@ export function createSea(cv, { calm = false, clock = () => new Date(), onFrame 
   function placeCamera() {
     const e = depth * depth * (3 - 2 * depth);
     cam = Math.round(H * (LANDING_SURFACE - SURFACE) * (1 - e));
+    // Under water the sand rises above the word field, or nobody would see what lives on it.
+    bed = lerp(H * BED, clamp(H - room - 24, H * .55, H * BED), e);
   }
   let visible = true, last = 0, acc = 0, raf = 0;
-  const still = () => calm && depth === 0 && target === 0; // reduced motion: the landing page is a picture
-  function frame(now) {
-    acc += Math.min(100, now - last); last = now;
-    let n = 0;
-    while (acc >= 1000 / 60 && n < 3) { step(); acc -= 1000 / 60; n++; }
-    if (n === 3) acc = 0;
-    if (depth !== target) { depth = target > depth ? Math.min(target, depth + n / 95) : Math.max(target, depth - n / 70); placeCamera(); }
+  // Reduced motion: the sea is a picture, on the card and in the game, until the visitor lets it move.
+  let moving = false, settling = 0;
+  const still = () => calm && !moving;
+  // What a change leads to, without showing the way there.
+  function settle(steps) {
+    if (!still()) return;
+    cancelAnimationFrame(settling);
+    settling = requestAnimationFrame(() => {
+      const heard = sound.on; sound.on = false;
+      for (let i = 0; i < steps; i++) step();
+      sound.on = heard; render();
+    });
+  }
+  // The simulation takes even steps; the picture shows the moment between the last two.
+  // So it stays smooth at half speed and on screens of any rate.
+  function each(f) {
+    f(boat);
+    for (const l of [fish, bubbles, bottles, drops, food]) for (const o of l) f(o);
+    for (const [, c] of cast) for (const o of c.things) f(o);
+    for (const s of kelp) for (const p of s.pts) f(p);
+  }
+  let before = 0, SYbefore = null;
+  function remember() { each(o => { o.x0 = o.x; o.y0 = o.y; }); before = T; SYbefore = SY.slice(); }
+  function renderBetween(t) {
+    if (!SYbefore || SYbefore.length !== SY.length) { render(); return; }
+    const now = T, level = SY;
+    each(o => {
+      o.x1 = o.x; o.y1 = o.y;
+      const dx = o.x - o.x0, dy = o.y - o.y0;
+      if (Math.abs(dx) < 60 && Math.abs(dy) < 60) { o.x = o.x0 + dx * t; o.y = o.y0 + dy * t; } // new things and jumps from edge to edge stay as they are
+    });
+    T = before + (now - before) * t; SY = level.map((y, i) => SYbefore[i] + (y - SYbefore[i]) * t);
     render();
+    T = now; SY = level; each(o => { o.x = o.x1; o.y = o.y1; });
+  }
+  function frame(now) {
+    const passed = Math.min(100, now - last), beat = 1000 / 60 / lerp(1, PACE, depth);
+    last = now; acc += passed;
+    let n = 0;
+    while (acc >= beat && n < 3) { remember(); step(); acc -= beat; n++; }
+    if (n === 3) acc = 0;
+    if (depth !== target) { depth = target > depth ? Math.min(target, depth + passed / 1600) : Math.max(target, depth - passed / 1200); placeCamera(); }
+    renderBetween(Math.min(1, acc / beat));
     schedule();
   }
   function schedule() {
@@ -539,15 +699,22 @@ export function createSea(cv, { calm = false, clock = () => new Date(), onFrame 
     set(k, on) {
       if (L[k].on === on) return;
       L[k].on = on;
-      if (on && k === 'barco') { boat.x = -110; boat.vx = 1.4; }
+      if (on && (depth > 0 || target > 0)) creatures[k]?.enter?.(); // also in the first instant of a dive
+      if (on && k === 'barco') { boat.x = -70; boat.vx = 2.6; }
       if (on && k === 'bolha') for (const v of vents) for (let i = 0; i < 5; i++) addBubble(v + rand(-10, 10), bedY(v) - rand(4, 40), rand(2, 7));
       if (k === 'agua') disturb(W / 2, on ? -10 : 10);
-      sound.pluck((KEYS.indexOf(k) + 1) / 8);
+      sound.pluck((KEYS.indexOf(k) + 1) / (KEYS.length + 1));
+      settle(300);
     },
-    sendBottle,
+    sendBottle(word) { sendBottle(word); settle(300); },
+    listen(fn) { tell = fn; },                    // things that happen by themselves
+    keepClear(top, bottom) { textEnd = top; dock = bottom; if (depth === 0 || calm) room = dock; placeCamera(); if (still()) render(); }, // what text and word field cover
+    move(on) { moving = on; last = performance.now(); schedule(); render(); }, // only asked with reduced motion
+    tilt(angle) { rocking = false; leaning = angle; },
+    rock(on) { rocking = on; leaning = 0; },      // without a sensor the sea rocks by itself
     dive(down) {
       target = down ? 1 : 0;
-      if (calm) { depth = target; placeCamera(); render(); }
+      if (calm) { depth = target; placeCamera(); settle(200); render(); }
       last = performance.now(); schedule();
     },
     // Where something floating at the fraction f of the width sits on screen.

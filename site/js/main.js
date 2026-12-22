@@ -97,7 +97,7 @@ function onTouch() {
   bottle.classList.remove('hop'); void bottle.offsetWidth; bottle.classList.add('hop');
 }
 sea = createSea($('sea'), { calm, onFrame, onTouch });
-const game = createGame(sea, mark);
+const game = createGame(sea, mark, calm, () => lang);
 moor(); bottle.hidden = false;
 
 /* ---------- diving: the address decides, so "back" and links work ---------- */
