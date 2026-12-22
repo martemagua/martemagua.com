@@ -12,6 +12,7 @@
   --ink: #f4faf7;
   --water: #071a33;
   --deep: #01060e;
+  --card-height: max(540px, 100vh - 92px); --card-height: max(540px, 100svh - 92px);
   --keyboard: 0px;
   --sun: #ffd27a;
   --foam: #f4faf7;
@@ -36,10 +37,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* ---------- the first screen: sky above, sea below ---------- */
 .hero {
-  position: relative; height: calc(100vh - 92px); height: calc(100svh - 92px); min-height: 540px; overflow: hidden;
+  position: relative; height: var(--card-height); overflow: hidden;
   background: linear-gradient(#040817, #0f1c42 76%, #0a2440 76%, var(--water));
 }
-#sea { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; }
+/* As high as in the game, so that diving does not change the picture. The card cuts off the rest. */
+#sea { position: absolute; inset: 0; width: 100%; height: max(540px, 100vh); height: max(540px, 100svh); display: block; touch-action: pan-y; }
 
 /* Text lies over the sea but lets every touch through to it. */
 .sky {
@@ -78,8 +80,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* ---------- under water: the game ---------- */
 body.under { overflow: hidden; }
-.under .hero { position: fixed; inset: 0; height: auto; min-height: 0; z-index: 5; }
+.under .hero { position: fixed; inset: 0; height: auto; z-index: 5; }
+.crossing .hero { position: fixed; inset: 0; height: auto; z-index: 5; }
+.under #sea, .crossing #sea { height: 100%; }
 .under #sea { touch-action: none; }
+.ghost { pointer-events: none; }
+.ghost:is(.card, .said, .mark) { color: var(--ink); }
+.ghost > :first-child { margin-top: 0; }
 .under .sky { padding-top: calc(env(safe-area-inset-top, 0px) + 68px); }
 .under .mark { font-size: clamp(1rem, min(12vw, calc(86vw / var(--wide)), 15vh), 8rem); }
 .said { margin-top: .5em; }

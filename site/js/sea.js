@@ -29,6 +29,8 @@ export function createSea(cv, { calm = false, clock = () => new Date(), onFrame 
   let W = 0, H = 0, N = 0, hs, vs, lD, rD, SY;
   let waterY = 0, T = 0, depth = 0, target = 0, cam = 0;
   let bed = 0, dock = 0, room = 0;         // where the sand is, and how much the word field covers
+  let gap = 0, lifted = 0;       // how much of the canvas the card cuts off below, and how far the page was scrolled at the dive
+  let ease = 0;                  // depth, starting and ending gently
   let textEnd = 0;               // down to where the game's text reaches; the moon stays below
   let shift = 0;                 // hours the sky is away from the visitor's clock (sol, lua)
   let crest = -300;              // onda: the big wave travels from left to right
@@ -64,10 +66,18 @@ export function createSea(cv, { calm = false, clock = () => new Date(), onFrame 
   function resize() {
     const w = cv.clientWidth, h = cv.clientHeight;
     if (!w || !h || (w === W && h === H)) return;
-    const dpr = Math.min(2, devicePixelRatio || 1), sx = W ? w / W : 1, sy = H ? h / H : 1;
+    const dpr = Math.min(2, devicePixelRatio || 1), sx = W ? w / W : 1, dy = H ? SURFACE * (h - H) : 0, sameWidth = w === W;
     W = w; H = h;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // Only the height changed, as when a phone hides its address bar: everything keeps its place at the water line.
+    if (sameWidth) {
+      for (const o of [boat, ...fish, ...bubbles, ...bottles, ...drops, ...food, ...cast.flatMap(([, c]) => c.things)]) o.y += dy;
+      for (const s of kelp) for (const p of s.pts) { p.y += dy; p.py += dy; }
+      waterY += dy; for (let i = 0; i < N; i++) SY[i] += dy;
+      SYbefore = null; placeCamera(); render();
+      return;
+    }
     N = Math.ceil(W / COL) + 2;
     [hs, vs, lD, rD, SY] = some(5, () => new Float32Array(N));
     placeCamera(); waterY = targetLevel(); SY.fill(waterY);
@@ -78,7 +88,7 @@ export function createSea(cv, { calm = false, clock = () => new Date(), onFrame 
     pebbles = some(Math.round(W / 22), () => ({ x: rand(0, W), dy: rand(2, 30), r: rand(1.5, 4.5), t: Math.random() }));
     const want = Math.round(clamp(W * H / 20000, 16, 60));
     fish.length = Math.min(fish.length, want);
-    for (const o of [...fish, ...bubbles, ...bottles, ...cast.flatMap(([, c]) => c.things)]) { o.x *= sx; o.y *= sy; }
+    for (const o of [...fish, ...bubbles, ...bottles, ...cast.flatMap(([, c]) => c.things)]) { o.x *= sx; o.y += dy; }
     while (fish.length < want) fish.push(makeFish());
     if (calm) for (let i = 0; i < 60; i++) step(); // a settled picture to stand still on
     render();
@@ -523,11 +533,12 @@ export function createSea(cv, { calm = false, clock = () => new Date(), onFrame 
         cx.fillRect(s.x * W, y, s.r, s.r);
       }
     }
-    /* sun */
+    /* sun; it and the moon keep their height over the water when the dive changes the picture's size */
+    const height = lerp((H - gap) * LANDING_SURFACE / 2, horizon, ease);
     let lightX = W * .7;
     const sp = (h - 6.5) / 13;
     if (sp > -.05 && sp < 1.05 && lz < .95) {
-      const sx = W * (.1 + .8 * sp), sy = horizon - Math.sin(clamp(sp, 0, 1) * Math.PI) * horizon * .72 + 10;
+      const sx = W * (.1 + .8 * sp), sy = horizon - Math.sin(clamp(sp, 0, 1) * Math.PI) * height * .72 + 10;
       const low = 1 - Math.sin(clamp(sp, 0, 1) * Math.PI);
       const col = mix([255, 244, 214], [255, 160, 100], low);
       const g = cx.createRadialGradient(sx, sy, 4, sx, sy, 110);
@@ -539,7 +550,7 @@ export function createSea(cv, { calm = false, clock = () => new Date(), onFrame 
     /* moon, with today's real phase */
     const mp = h >= 19.5 ? (h - 19.5) / 11 : h < 6.5 ? (h + 4.5) / 11 : -1;
     if (mp >= 0) {
-      const mx = W * (.12 + .76 * mp), high = horizon - Math.sin(mp * Math.PI) * horizon * .66 + 14, my = lerp(high, Math.max(high, textEnd + 24), depth), ph = moonPhase(), r = 16;
+      const mx = W * (.12 + .76 * mp), high = horizon - Math.sin(mp * Math.PI) * height * .66 + 14, my = lerp(high, Math.max(high, textEnd + 24), depth), ph = moonPhase(), r = 16;
       // The lit half, and the edge of the shadow as half an ellipse.
       const edge = Math.cos(ph * TAU);
       cx.save(); cx.translate(mx, my); if (ph > .5) cx.scale(-1, 1);
@@ -617,21 +628,21 @@ export function createSea(cv, { calm = false, clock = () => new Date(), onFrame 
     cx.restore();
 
     /* the page below the canvas goes on in the colour the water has at its edge */
-    const t = clamp((H - cam - horizon) / (H - horizon), 0, 1);
+    const t = clamp((H - gap - lifted - cam - horizon) / (H - horizon), 0, 1), end = H - gap - lifted, band = end - (H - gap) * .16;
     const edge = mix(mix(wT, wB, t), wB, .45 * t);
     water = { edge: rgba(edge), deep: rgba(wB) };
-    if (cam > 0) { // so nothing is cut off where the canvas ends
-      const g = cx.createLinearGradient(0, H * .84, 0, H);
-      g.addColorStop(0, rgba(edge, 0)); g.addColorStop(1, rgba(edge));
-      cx.fillStyle = g; cx.fillRect(0, H * .84, W, H * .16);
+    if (ease < 1) { // so nothing is cut off where the card ends
+      const g = cx.createLinearGradient(0, band, 0, end);
+      g.addColorStop(0, rgba(edge, 0)); g.addColorStop(1, rgba(edge, 1 - ease));
+      cx.fillStyle = g; cx.fillRect(0, band, W, H - band);
     }
     show();
   }
 
   /* ---------- camera and loop ---------- */
   function placeCamera() {
-    const e = depth * depth * (3 - 2 * depth);
-    cam = Math.round(H * (LANDING_SURFACE - SURFACE) * (1 - e));
+    const e = ease = depth * depth * (3 - 2 * depth);
+    cam = ((H - gap) * LANDING_SURFACE - lifted - H * SURFACE) * (1 - e);
     // Under water the sand rises above the word field, or nobody would see what lives on it.
     bed = lerp(H * BED, clamp(H - room - 24, H * .55, H * BED), e);
   }
@@ -677,7 +688,7 @@ export function createSea(cv, { calm = false, clock = () => new Date(), onFrame 
     let n = 0;
     while (acc >= beat && n < 3) { remember(); step(); acc -= beat; n++; }
     if (n === 3) acc = 0;
-    if (depth !== target) { depth = target > depth ? Math.min(target, depth + passed / 1600) : Math.max(target, depth - passed / 1200); placeCamera(); }
+    if (depth !== target) { depth = target > depth ? Math.min(target, depth + passed / 1900) : Math.max(target, depth - passed / 1700); placeCamera(); }
     renderBetween(Math.min(1, acc / beat));
     schedule();
   }
@@ -712,6 +723,8 @@ export function createSea(cv, { calm = false, clock = () => new Date(), onFrame 
     move(on) { moving = on; last = performance.now(); schedule(); render(); }, // only asked with reduced motion
     tilt(angle) { rocking = false; leaning = angle; },
     rock(on) { rocking = on; leaning = 0; },      // without a sensor the sea rocks by itself
+    // cut: how much of the canvas the card hides below. up: how far the page is scrolled.
+    frame(cut, up = 0) { gap = cut; lifted = up; placeCamera(); render(); },
     dive(down) {
       target = down ? 1 : 0;
       if (calm) { depth = target; placeCamera(); settle(200); render(); }

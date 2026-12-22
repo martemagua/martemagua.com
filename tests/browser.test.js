@@ -41,7 +41,9 @@ const settled = async page => {
     await page.waitForTimeout(120);
   }
 };
-const dive = async page => { await settled(page); await page.locator('#bottle').click({ force: true }); await page.locator('#game').waitFor(); };
+const dive = async page => { await settled(page); await page.locator('#bottle').click({ force: true }); await page.locator('#game').waitFor(); await arrive(page); };
+// The journey itself has its own test; the others start where it ends.
+const arrive = page => page.evaluate(() => { for (const a of document.getAnimations()) if (Number.isFinite(a.effect.getComputedTiming().endTime)) a.finish(); });
 const say = async (page, word) => { await page.fill('#word', word); await page.keyboard.press('Enter'); };
 
 for (const [locale, lang, by] of [['de-DE', 'de', 'von Martin Ulmer'], ['pt-BR', 'pt-BR', 'por Martin Ulmer'], ['fr-FR', 'en', 'by Martin Ulmer']])
@@ -92,6 +94,47 @@ visit('bottle: dive, and three ways back up', DESK, async page => {
     assert.ok(!page.url().endsWith('#mar'));
     assert.equal(await page.evaluate(() => document.activeElement.id), 'bottle');
   }
+});
+
+for (const scrolled of [0, 150]) visit(`the way down and up is one movement, page scrolled by ${scrolled}`, PHONE, async page => {
+  // Where things are on every frame, from just before the tap.
+  const film = (button, ms) => page.evaluate(([button, ms]) => new Promise(done => {
+    const frames = [], start = performance.now(), mark = document.getElementById('mark');
+    const seen = s => Math.max(0, ...[...document.querySelectorAll(s)].map(e => e.offsetWidth && +getComputedStyle(e).opacity));
+    const shot = () => {
+      const m = mark.getBoundingClientRect();
+      frames.push({ at: performance.now(), x: m.left, y: m.top, size: m.height, text: Math.max(seen('.card'), seen('.said')), bottle: seen('.bottle') });
+      if (frames.length === 2) document.getElementById(button).click();
+      if (performance.now() - start < ms) requestAnimationFrame(shot); else done(frames);
+    };
+    shot();
+  }), [button, ms]);
+  const smooth = (frames, what) => {
+    for (let i = 1; i < frames.length; i++) for (const k of ['x', 'y', 'size', 'text'])
+      assert.ok(Math.abs(frames[i][k] - frames[i - 1][k]) < (k === 'text' ? .5 : 40) * Math.max(1, (frames[i].at - frames[i - 1].at) / 60), // a slow computer skips frames
+        `${what}: ${k} jumps from ${frames[i - 1][k]} to ${frames[i][k]}`);
+  };
+  await page.evaluate(y => scrollTo(0, y), scrolled);
+  const down = await film('bottle', 2600);
+  smooth(down, 'down');
+  assert.ok(down.slice(0, 10).every(f => f.bottle > .9), 'the bottle does not vanish at the tap');
+  assert.equal(down.at(-1).bottle, 0);
+  smooth(await film('up', 2600), 'up');
+  assert.equal(await page.locator('.ghost').count(), 0, 'nothing is left behind');
+  assert.equal(await page.evaluate(() => scrollY), 0);
+  assert.equal(await page.locator('#projects').isVisible(), true);
+});
+
+visit('changing one\'s mind halfway leaves nothing behind', PHONE, async page => {
+  for (let i = 0; i < 5; i++) {
+    await page.evaluate(() => { location.hash = location.hash ? '' : 'mar'; });
+    await page.waitForTimeout(250);
+  }
+  await page.waitForTimeout(2300);
+  assert.equal(await page.locator('.ghost, .crossing').count(), 0);
+  assert.equal(await page.locator('#game').isVisible(), true);
+  assert.equal(await page.locator('#card').isVisible(), false);
+  assert.equal(await page.locator('#projects').isVisible(), false);
 });
 
 visit('keyboard only: tab to the bottle, or type mar', DESK, async page => {
