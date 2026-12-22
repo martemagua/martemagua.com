@@ -41,6 +41,14 @@ export const sound = {
     s.buffer = this.noise; bp.type = 'bandpass'; bp.frequency.value = 1100; bp.Q.value = .7; this.env(g, t, .9 * vol, .38);
     s.connect(bp); bp.connect(g); g.connect(this.master); s.start(t, Math.random() * 3); s.stop(t + .4);
   },
+  // One note that slides: whale, sonar, puffer fish, a drum.
+  glide(from, to, dur, vol, type = 'sine') {
+    if (!this.on) return; const c = this.ctx, t = c.currentTime, o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + dur);
+    this.env(g, t, vol, dur); o.connect(g); g.connect(this.master); o.start(t); o.stop(t + dur + .05);
+  },
+  quack() { this.glide(520, 260, .16, .12, 'sawtooth'); setTimeout(() => this.glide(480, 230, .2, .12, 'sawtooth'), 190); },
+  gull() { this.glide(1500, 900, .22, .05, 'triangle'); setTimeout(() => this.glide(1650, 850, .35, .05, 'triangle'), 240); },
   horn() {
     if (!this.on) return; const c = this.ctx, t = c.currentTime, lp = c.createBiquadFilter(), g = c.createGain();
     lp.type = 'lowpass'; lp.frequency.value = 700; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.16, t + .08); g.gain.setValueAtTime(.16, t + .7); g.gain.exponentialRampToValueAtTime(.0001, t + 1);

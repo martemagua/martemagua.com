@@ -20,8 +20,25 @@ Open [`site/js/content.js`](../site/js/content.js).
 
 ## Add a word to the sea
 
-One entry in [`site/js/words.js`](../site/js/words.js). To give it a shape,
-draw it in [`site/js/sea.js`](../site/js/sea.js), like `drawBoat`.
+1. One entry in [`site/js/words.js`](../site/js/words.js) with a line for each
+   language: how the sentence says it ("eine Krake"), what the page says when
+   it appears, and other spellings. `deep: true` keeps it off the card.
+2. A block with the same name in
+   [`site/js/creatures.js`](../site/js/creatures.js): where it goes
+   (`update`), what it looks like (`draw`), what happens when it is touched
+   (`touch`). The top of that file explains the parts; `pato` is a good one to
+   copy. Weather and light are in `sea.js` instead.
+3. If it reacts to something, add a line for the two in `PAIRS` in `words.js`,
+   so the visitor gets a hint.
+
+How calm the game is, is set in few places: `PACE` in `sea.js` (how fast time
+passes), `limit()` in `game.js` (how many things fit before the oldest takes a
+break), and `STUCK` (when an idea is offered to someone who types nothing). A
+first visit starts with only water and one word in the field.
+
+Creatures do not call each other. One that frightens fish says `sea.scare(…)`,
+one that attracts them `sea.lure(…)`, and `there('tubarao')` says where the
+shark is, or nothing if there is none.
 
 ## Look at it
 
@@ -64,7 +81,10 @@ npm run test:browser
 | `about.js` | What the page about Martin says, in three languages |
 | `aboutview.js`, `martin.js` | Draw that page (also used by `build.js`) and bring it to life |
 | `sea.js` | The simulation and its drawing; the camera that dives |
+| `creatures.js` | Everything that lives in the sea or floats on it |
 | `game.js`, `words.js` | *o mar tem ___*: field, words, what was found |
+| `seatexts.js` | What the game says around the words, in three languages |
+| `tilt.js` | Which way the phone is held |
 | `mark.js` | The waving name |
 | `demos/` | The miniatures of the apps |
 | `sky.js` | Colours by the hour, moon, readable text colour |
