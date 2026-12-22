@@ -33,7 +33,15 @@ function visit(name, options, body, { hour = 12, path = '/' } = {}) {
   });
 }
 const text = (page, sel) => page.locator(sel).innerText();
-const dive = async page => { await page.locator('#bottle').click({ force: true }); await page.locator('#game').waitFor(); };
+// After surfacing the bottle travels with the camera; a click at its old place would miss it.
+const settled = async page => {
+  for (let last = NaN, y; ; last = y) {
+    y = (await page.locator('#bottle').boundingBox()).y;
+    if (Math.abs(y - last) < 4) return;
+    await page.waitForTimeout(120);
+  }
+};
+const dive = async page => { await settled(page); await page.locator('#bottle').click({ force: true }); await page.locator('#game').waitFor(); };
 const say = async (page, word) => { await page.fill('#word', word); await page.keyboard.press('Enter'); };
 
 for (const [locale, lang, by] of [['de-DE', 'de', 'von Martin Ulmer'], ['pt-BR', 'pt-BR', 'por Martin Ulmer'], ['fr-FR', 'en', 'by Martin Ulmer']])
@@ -244,6 +252,19 @@ visit('a returning visitor meets the three newest finds, the rest wait', DESK, a
   assert.equal(await page.getAttribute('[data-word=polvo]', 'aria-pressed'), 'false');
   assert.equal(await page.getAttribute('[data-word=lixo]', 'aria-pressed'), 'false');
   assert.equal(await page.locator('[data-word][aria-pressed=true]').count(), 1 + 3);
+});
+
+visit('a word in the first instant of the dive brings its things too', DESK_PT, async page => {
+  await page.evaluate(() => new Promise(done => {
+    addEventListener('hashchange', () => { document.getElementById('word').value = 'lixo'; document.getElementById('done').click(); done(); }, { once: true });
+    location.hash = 'mar';
+  }));
+  await page.waitForTimeout(2200);
+  await page.evaluate(() => {
+    const sea = document.getElementById('sea');
+    for (let y = 230; y < innerHeight; y += 24) for (let x = 12; x < innerWidth; x += 24) sea.dispatchEvent(new PointerEvent('pointerdown', { clientX: x, clientY: y, pointerType: 'mouse' }));
+  });
+  assert.match(await text(page, '#note'), /o mar está limpo/);
 });
 
 visit('rubbish can be cleaned up by touch', DESK_PT, async page => {

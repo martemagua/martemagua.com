@@ -699,7 +699,7 @@ export function createSea(cv, { calm = false, clock = () => new Date(), onFrame 
     set(k, on) {
       if (L[k].on === on) return;
       L[k].on = on;
-      if (on && depth > 0) creatures[k]?.enter?.();
+      if (on && (depth > 0 || target > 0)) creatures[k]?.enter?.(); // also in the first instant of a dive
       if (on && k === 'barco') { boat.x = -70; boat.vx = 2.6; }
       if (on && k === 'bolha') for (const v of vents) for (let i = 0; i < 5; i++) addBubble(v + rand(-10, 10), bedY(v) - rand(4, 40), rand(2, 7));
       if (k === 'agua') disturb(W / 2, on ? -10 : 10);
