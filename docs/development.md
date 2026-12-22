@@ -80,6 +80,7 @@ npm run test:browser
 | `content.js`, `i18n.js` | What the card says |
 | `about.js` | What the page about Martin says, in three languages |
 | `aboutview.js`, `martin.js` | Draw that page (also used by `build.js`) and bring it to life |
+| `crossing.js` | The way between card and sea as one movement |
 | `sea.js` | The simulation and its drawing; the camera that dives |
 | `creatures.js` | Everything that lives in the sea or floats on it |
 | `game.js`, `words.js` | *o mar tem ___*: field, words, what was found |
